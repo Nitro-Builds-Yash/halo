@@ -252,3 +252,15 @@ def test_sync_upload_reports_unreadable_files(client, monkeypatch):
     monkeypatch.setattr(server, "ingest_file_list", ingest)
     r = client.post("/api/v1/documents/upload", files={"files": ("scan.png", b"x", "image/png")})
     assert r.status_code == 200 and r.json()["rejected_files"] == ["scan.png: no text found"]
+
+
+def test_feedback_endpoints(client, tmp_path, monkeypatch):
+    from halo.core.config import settings
+
+    monkeypatch.setattr(settings, "FEEDBACK_PATH", str(tmp_path / "fb.jsonl"))
+    assert client.post("/api/v1/feedback", json={"question": "Q", "answer": "A", "rating": "down",
+                                                  "comment": "missed the table"}).status_code == 201
+    assert client.post("/api/v1/feedback", json={"question": "Q", "rating": "meh"}).status_code == 422
+    s = client.get("/api/v1/feedback").json()
+    assert s["down"] == 1 and s["recent_down"][0]["comment"] == "missed the table"
+    assert 'halo_feedback_total{rating="down"}' in client.get("/metrics").text

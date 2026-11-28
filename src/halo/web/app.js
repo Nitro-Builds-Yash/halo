@@ -329,6 +329,32 @@
       if (u.fallback_calls) meta.push(`${u.fallback_calls} via fallback model`);
     }
     if (meta.length) card.appendChild(el("div", "meta-row", meta.map((m) => `<span>${m}</span>`).join("")));
+    if (msg.question) card.appendChild(feedbackRow(msg));
+  }
+
+  function feedbackRow(msg) {
+    const row = el("div", "feedback", `<span>Was this helpful?</span>
+      <button class="fb" data-r="up" title="Helpful" aria-label="Helpful">👍</button>
+      <button class="fb" data-r="down" title="Not helpful" aria-label="Not helpful">👎</button>`);
+    if (msg.rated) { row.classList.add("rated"); row.querySelector(`[data-r="${msg.rated}"]`).classList.add("on"); }
+    row.querySelectorAll(".fb").forEach((b) => b.addEventListener("click", async () => {
+      if (row.classList.contains("rated")) return;
+      const rating = b.dataset.r;
+      let comment = "";
+      if (rating === "down") comment = (window.prompt("What was wrong? (optional)") || "").slice(0, 2000);
+      try {
+        const res = await fetch("/api/v1/feedback", {
+          method: "POST", headers: headers({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ question: msg.question, answer: msg.content || "", rating, comment,
+                                 sources: (msg.citations || []).map((c) => c.source).slice(0, 20) }) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        msg.rated = rating;
+        row.classList.add("rated"); b.classList.add("on");
+        row.querySelector("span").textContent = "Thanks for the feedback";
+        persistConversation();
+      } catch (e) { toast(`Couldn't send feedback: ${e.message}`, "err"); }
+    }));
+    return row;
   }
 
   // ---------- chat flow ----------
@@ -402,6 +428,7 @@
       }
       steps.querySelector(".step.active")?.classList.replace("active", "done");
       if (!answer) throw new Error("The stream ended without an answer.");
+      answer.question = question;
       renderAnswer(card, answer);
       state.history.push({ role: "user", content: question }, { role: "assistant", content: answer.content || "" });
       if (!state.convId) state.convId = `c${Date.now().toString(36)}`;

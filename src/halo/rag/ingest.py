@@ -9,7 +9,16 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from halo.core.config import settings
 from halo.core.log import get_logger
-from halo.rag.extract import IMAGE_EXTENSIONS, extract_pdf_tables, ocr_available, ocr_image, ocr_pdf_page
+from halo.rag.extract import (
+    IMAGE_EXTENSIONS,
+    describe_image,
+    extract_pdf_tables,
+    ocr_available,
+    ocr_image,
+    ocr_pdf_page,
+    pdf_pages_with_figures,
+    render_pdf_page_png,
+)
 from halo.rag.vectorstore import get_bm25_index, get_vectorstore
 
 logger = get_logger(__name__)
@@ -20,6 +29,30 @@ SUPPORTED_EXTENSIONS = (".pdf", ".txt", ".md") + IMAGE_EXTENSIONS
 def chunk_id(source: str, page, index: int, content: str) -> str:
     raw = f"{source}|{page}|{index}|{content}".encode("utf-8")
     return hashlib.sha256(raw).hexdigest()[:32]
+
+
+def file_hash(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()[:24]
+
+
+def _figure_docs(file_path: str, source: str, pages: List[int]) -> List[Document]:
+    """One chunk per page with a chart/figure, described by VISION_MODEL."""
+    out = []
+    for n in pages[: settings.VISION_MAX_PAGES]:
+        try:
+            png = render_pdf_page_png(file_path, n) if n else open(file_path, "rb").read()
+            text = describe_image(png)
+        except Exception:
+            logger.exception("Figure description failed on %s page %s", source, n)
+            continue
+        if text:
+            out.append(Document(page_content=f"Figure on page {n or 1}:\n\n{text}",
+                                metadata={"source": source, "page": n or 1, "content_type": "figure"}))
+    return out
 
 
 def _read_text(path: str) -> str:
@@ -64,13 +97,29 @@ def load_file_with_metadata(file_path: str, source_name: str | None = None) -> L
             for i, md in enumerate(tables.get(number, []), start=1):  # tables right after their page
                 docs.append(Document(page_content=f"Table {i} on page {number}:\n\n{md}",
                                      metadata={"source": source, "page": number, "content_type": "table"}))
+        if settings.VISION_MODEL:
+            figures = _figure_docs(file_path, source, pdf_pages_with_figures(file_path))
+            for fig in figures:  # keep each figure right after its page
+                at = max((i for i, d in enumerate(docs) if d.metadata.get("page") == fig.metadata["page"]),
+                         default=len(docs) - 1)
+                docs.insert(at + 1, fig)
         if scanned:
             logger.warning("%s: %d page(s) have no text layer and OCR is unavailable (install Tesseract)",
                            source, scanned)
         return docs
     if ext in IMAGE_EXTENSIONS:
-        text = ocr_image(file_path).strip()
-        return [Document(page_content=text, metadata={"source": source, "page": 1, "ocr": True})] if text else []
+        docs = []
+        try:
+            text = ocr_image(file_path).strip()
+        except RuntimeError:
+            if not settings.VISION_MODEL:
+                raise
+            text = ""
+        if text:
+            docs.append(Document(page_content=text, metadata={"source": source, "page": 1, "ocr": True}))
+        if settings.VISION_MODEL:
+            docs += _figure_docs(file_path, source, [0])
+        return docs
     if ext in (".txt", ".md"):
         text = _read_text(file_path)
         return [Document(page_content=text, metadata={"source": source, "page": 1})] if text.strip() else []
@@ -120,21 +169,92 @@ def _remove_stored_file(source: str) -> None:
         logger.exception("Could not remove the stored copy of %s", source)
 
 
+CONTEXT_PROMPT = (
+    "Here is a document excerpt and one chunk from it. In one short sentence, say what the chunk "
+    "is about and where it fits in the document, naming the document's subject, so the chunk can be "
+    "found by search on its own. Reply with the sentence only.\n\n<document>\n{doc}\n</document>\n\n"
+    "<chunk>\n{chunk}\n</chunk>"
+)
+
+
+def _section(text: str, start: int, body: str = "") -> str:
+    """Nearest Markdown heading above `start`, else the last heading inside the chunk
+    (empty for PDFs without headings)."""
+    for line in reversed(text[:start].splitlines()):
+        if line.startswith("#"):
+            return line.lstrip("#").strip()[:80]
+    inner = [ln for ln in body.splitlines() if ln.startswith("#")]
+    return inner[-1].lstrip("#").strip()[:80] if inner else ""
+
+
+def _llm_context(doc_text: str, chunk: str) -> str:
+    from halo.core.llm import get_llm
+
+    try:
+        out = get_llm(0.0, task="fast").invoke(CONTEXT_PROMPT.format(doc=doc_text[:6000], chunk=chunk))
+        return " ".join(str(getattr(out, "content", out)).split())[:300]
+    except Exception:
+        logger.exception("Contextual summary failed; using the header only")
+        return ""
+
+
+def build_chunks(docs: List[Document], source: str, mode: Optional[str] = None,
+                 parent_size: Optional[int] = None) -> List[Document]:
+    """Split loaded pages into chunks with stable IDs.
+
+    * `mode="header"` (CONTEXTUAL_CHUNKS) prefixes each chunk with its document, page and
+      section, so a chunk that only says "the device" still matches a search for the product.
+      `"llm"` adds a one-sentence situating summary (Anthropic's contextual retrieval).
+    * `parent_size` (PARENT_CHUNK_SIZE) stores ~that many characters around the chunk as
+      `metadata["parent"]`; retrieval matches the small chunk and returns the parent.
+    """
+    mode = (mode or settings.CONTEXTUAL_CHUNKS).lower()
+    parent_size = settings.PARENT_CHUNK_SIZE if parent_size is None else parent_size
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=settings.CHUNK_SIZE, chunk_overlap=settings.CHUNK_OVERLAP,
+        separators=["\n\n", "\n", " ", ""], add_start_index=True)
+
+    out, seen = [], set()
+    for doc in docs:
+        text = doc.page_content
+        for piece in splitter.split_documents([doc]):
+            start = piece.metadata.pop("start_index", 0) or 0
+            body = piece.page_content
+            meta = dict(piece.metadata)
+            if parent_size and len(text) > len(body):
+                lo = max(0, start - (parent_size - len(body)) // 2)
+                meta["parent"] = text[lo: lo + parent_size]
+            if mode in ("header", "llm"):
+                bits = [source] + ([f"p.{meta['page']}"] if meta.get("page") not in (None, 1) or source.lower().endswith(".pdf") else [])
+                section = _section(text, start, body)
+                if section:
+                    bits.append(section)
+                header = "[" + " · ".join(bits) + "]"
+                if mode == "llm":
+                    summary = _llm_context(text, body)
+                    header += (" " + summary) if summary else ""
+                meta["context"] = header
+                body = f"{header}\n{body}"
+            cid = chunk_id(source, meta.get("page"), len(out), body)
+            if cid in seen:
+                continue
+            seen.add(cid)
+            meta["chunk_id"] = cid
+            out.append(Document(page_content=body, metadata=meta))
+    return out
+
+
 def ingest_file_list(file_paths: List[str], source_names: List[str] | None = None,
                      progress: Optional[Callable[..., None]] = None) -> Tuple[int, int]:
     """Ingest files into Chroma and BM25 with shared chunk IDs.
 
     Re-uploading a file with the same name replaces its previous chunks instead of
-    duplicating them. `progress(event, source, info=None)` is called with "start" before
-    each file and "done" or "failed" after it (used by background jobs).
+    duplicating them, and an identical file (same content hash) is skipped entirely
+    (SKIP_UNCHANGED). `progress(event, source, info=None)` is called with "start" before
+    each file and "done", "skipped" or "failed" after it (used by background jobs).
     """
     progress = progress or (lambda *a, **k: None)
     source_names = source_names or [os.path.basename(p) for p in file_paths]
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=settings.CHUNK_SIZE,
-        chunk_overlap=settings.CHUNK_OVERLAP,
-        separators=["\n\n", "\n", " ", ""],
-    )
 
     total_docs, total_chunks = 0, 0
     vs = get_vectorstore()
@@ -143,39 +263,36 @@ def ingest_file_list(file_paths: List[str], source_names: List[str] | None = Non
     for path, source in zip(file_paths, source_names):
         progress("start", source)
         try:
+            digest = file_hash(path)
+            if settings.SKIP_UNCHANGED and bm25.source_hash(source) == digest:
+                logger.info("Skipped %s: unchanged since it was indexed", source)
+                progress("skipped", source, "unchanged")
+                continue
             docs = load_file_with_metadata(path, source)
         except Exception as e:
             logger.exception("Failed to load %s", path)
             progress("failed", source, str(e)[:200] if isinstance(e, (RuntimeError, ValueError)) else "could not be read")
             continue
 
-        splits = splitter.split_documents(docs)
-        if not splits:
+        chunks = build_chunks(docs, source)
+        if not chunks:
             progress("failed", source, "no text found (a scanned file needs OCR: install Tesseract)")
             continue
-
-        ids, seen = [], set()
-        unique_splits = []
-        for i, s in enumerate(splits):
-            cid = chunk_id(source, s.metadata.get("page"), i, s.page_content)
-            if cid in seen:
-                continue
-            seen.add(cid)
-            s.metadata["chunk_id"] = cid
-            ids.append(cid)
-            unique_splits.append(s)
+        for c in chunks:
+            c.metadata["file_hash"] = digest
+        ids = [c.metadata["chunk_id"] for c in chunks]
 
         delete_source(source)
-        vs.add_documents(documents=unique_splits, ids=ids)
+        vs.add_documents(documents=chunks, ids=ids)
         bm25.add_documents(
-            documents=[s.page_content for s in unique_splits],
-            metadatas=[s.metadata for s in unique_splits],
+            documents=[c.page_content for c in chunks],
+            metadatas=[c.metadata for c in chunks],
             ids=ids,
         )
         _store_file(path, source)
         total_docs += len(docs)
-        total_chunks += len(unique_splits)
-        logger.info("Ingested %s: %d page(s), %d chunk(s)", source, len(docs), len(unique_splits))
+        total_chunks += len(chunks)
+        logger.info("Ingested %s: %d page(s), %d chunk(s)", source, len(docs), len(chunks))
         progress("done", source)
 
     return total_docs, total_chunks

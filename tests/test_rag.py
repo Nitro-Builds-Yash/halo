@@ -88,15 +88,17 @@ def test_reingest_replaces_instead_of_duplicating(tmp_path, monkeypatch):
 
     f = tmp_path / "upload.txt"
     f.write_text("Refunds are accepted within 30 days.\n\nShipping takes 3 to 5 days.")
+    events = []
     _, n1 = ingest.ingest_file_list([str(f)], ["policy.txt"])
-    _, n2 = ingest.ingest_file_list([str(f)], ["policy.txt"])
-    assert n1 == n2 > 0
+    _, n2 = ingest.ingest_file_list([str(f)], ["policy.txt"], progress=lambda e, n, i=None: events.append(e))
+    assert n1 > 0 and n2 == 0            # identical file: skipped, nothing re-embedded
+    assert events == ["start", "skipped"]
     assert len(vs.store) == n1
     assert len(bm25) == n1
 
     f.write_text("Completely new text.")
     ingest.ingest_file_list([str(f)], ["policy.txt"])
-    assert [t for t, _ in vs.store.values()] == ["Completely new text."]
+    assert [t.split("\n", 1)[1] for t, _ in vs.store.values()] == ["Completely new text."]
     assert all(m["source"] == "policy.txt" for _, m in vs.store.values())
 
 

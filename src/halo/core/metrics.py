@@ -19,6 +19,7 @@ HELP = {
     "halo_injection_flags_total": "Passages where possible prompt injection was detected.",
     "halo_budget_exceeded_total": "Questions stopped by the per-question cost budget.",
     "halo_model_fallbacks_total": "Calls answered by the fallback model after the primary failed.",
+    "halo_feedback_total": "Answer ratings from users, by rating (up/down).",
     "halo_request_latency_seconds": "End-to-end answer latency.",
 }
 

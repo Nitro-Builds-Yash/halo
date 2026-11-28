@@ -2,6 +2,19 @@
 
 All notable changes to halo are documented here. Each version's section becomes its GitHub release notes.
 
+## [2.8.0] - 2026-11-28
+
+Better retrieval you can measure, an MCP server and a feedback loop.
+
+#### Added
+- **Contextual chunks** (`CONTEXTUAL_CHUNKS=header`, default): every chunk is indexed with its document, page and Markdown section. `llm` mode adds a one-sentence summary of where the chunk sits (contextual retrieval).
+- **Small-to-big retrieval** (`PARENT_CHUNK_SIZE`): match small chunks, hand the model the surrounding window; hits that share a window are merged.
+- **Retrieval benchmark and CI gate**: `evals/retrieval_eval.py` with a bundled corpus and 16 questions, no API key needed. Headers raise hit rate @3 from 0.88 to 1.00 and MRR from 0.78 to 0.93. CI fails below 0.9.
+- **Unchanged files are skipped** (`SKIP_UNCHANGED`): files are fingerprinted by content hash; uploading the same file again re-embeds nothing. Responses and jobs list `skipped_files`.
+- **MCP server**: `halo mcp` exposes `ask`, `search` and `list_documents` over stdio to Claude Desktop, Claude Code, Cursor and other MCP clients. No extra dependency.
+- **Feedback**: 👍/👎 (with an optional comment) on every answer in the web app, `POST/GET /api/v1/feedback`, `halo_feedback_total` in `/metrics`, and `halo feedback --export` to turn thumbs-down into eval questions.
+- **Figure descriptions** (`VISION_MODEL`): a vision model describes charts and diagrams on PDF pages and in images; each becomes a `figure` chunk right after its page.
+
 ## [2.7.0] - 2026-11-28
 
 Tables, scanned documents, background uploads, saved conversations.

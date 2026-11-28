@@ -25,6 +25,8 @@ jobs:
         run: ruff check .
       - name: Test
         run: pytest -q
+      - name: Retrieval quality gate (fails below 0.9 hit rate @3)
+        run: python -m evals.retrieval_eval --min-hit-rate 0.9
 
   native:
     name: rust extension

@@ -98,6 +98,9 @@
                    failed_files: [], started: Date.now() };
       return json({ ...JOBS[id], progress: 0, current: names[0] || null, rejected_files: [] }, 202);
     }
+    if (path.startsWith("/api/v1/feedback")) {
+      return json({ status: "recorded" }, 201);  // demo: ratings are not stored
+    }
     if (path.startsWith("/api/v1/jobs/")) {
       const job = JOBS[path.split("/").pop()];
       if (!job) return json({ detail: "No such job" }, 404);

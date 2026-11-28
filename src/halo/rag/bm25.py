@@ -132,6 +132,15 @@ class BM25Index:
             return [{"source": e["source"], "chunks": e["chunks"], "pages": len(e["pages"])}
                     for e in sorted(summary.values(), key=lambda e: e["source"].lower())]
 
+    def source_hash(self, source: str) -> Optional[str]:
+        """Content hash the source was indexed with (None if absent or indexed before hashing)."""
+        with self._lock:
+            self._refresh()
+            for m in self.metadatas:
+                if m.get("source") == source:
+                    return m.get("file_hash")
+        return None
+
     def delete_source(self, source: str) -> int:
         """Remove every chunk whose metadata `source` matches. Returns the number removed."""
         with self._lock:
