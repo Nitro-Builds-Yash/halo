@@ -53,6 +53,17 @@ class Settings(BaseSettings):
     OCR_MIN_CHARS: int = 25          # PDF pages with less extractable text than this are OCR'd
     OCR_TIMEOUT_SECONDS: int = 120
     TESSERACT_CMD: str = ""          # path to the tesseract binary if it isn't on PATH
+    VISION_MODEL: str = ""           # e.g. gpt-4o-mini or llava (via LLM_BASE_URL): describes figures and charts
+    VISION_MAX_PAGES: int = 20       # max PDF pages per file sent to the vision model
+
+    # Contextual chunks: "header" prefixes each chunk with its document/page/section (free),
+    # "llm" also adds a one-sentence summary of where the chunk sits in its document, "off"
+    CONTEXTUAL_CHUNKS: str = "header"
+    PARENT_CHUNK_SIZE: int = 0       # >0: retrieve small chunks, hand the model ~this many chars around them
+    SKIP_UNCHANGED: bool = True      # re-uploading an identical file is a no-op
+
+    # Feedback (thumbs up/down) is appended here (default: <CHROMA_PERSIST_DIR>/feedback.jsonl)
+    FEEDBACK_PATH: str = ""
 
     # Self-correction ceilings
     MAX_REWRITES: int = 1          # query rewrites + web searches per question
@@ -89,6 +100,12 @@ class Settings(BaseSettings):
         import os
 
         return self.DOCUMENTS_DIR or os.path.join(self.CHROMA_PERSIST_DIR, "files")
+
+    @property
+    def feedback_path(self) -> str:
+        import os
+
+        return self.FEEDBACK_PATH or os.path.join(self.CHROMA_PERSIST_DIR, "feedback.jsonl")
 
     @property
     def llm_configured(self) -> bool:

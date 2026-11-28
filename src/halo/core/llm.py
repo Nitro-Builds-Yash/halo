@@ -74,6 +74,11 @@ def structured_llm(schema, temperature: Optional[float] = 0.0, task: Task = "mai
     return primary.with_fallbacks([fallback.with_structured_output(schema)]) if fallback else primary
 
 
+def vision_llm():
+    """Multimodal model for figure descriptions (VISION_MODEL on LLM_BASE_URL)."""
+    return _chat_model(settings.VISION_MODEL, 0.0, settings.LLM_BASE_URL, "vision")
+
+
 @lru_cache(maxsize=1)
 def get_embeddings():
     from langchain_openai import OpenAIEmbeddings

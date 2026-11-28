@@ -62,6 +62,56 @@ def _cell(value) -> str:
     return " ".join(str(value).split()).replace("|", "\\|") if value is not None else ""
 
 
+def render_pdf_page_png(path: str, page_number: int, resolution: int = 150) -> bytes:
+    import io
+
+    import pdfplumber
+
+    with pdfplumber.open(path) as pdf:
+        img = pdf.pages[page_number - 1].to_image(resolution=resolution).original
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def pdf_pages_with_figures(path: str) -> list:
+    """1-based numbers of PDF pages that contain embedded images or vector charts."""
+    import pdfplumber
+
+    pages = []
+    try:
+        with pdfplumber.open(path) as pdf:
+            for n, page in enumerate(pdf.pages, start=1):
+                if page.images or len(page.curves) >= 5:
+                    pages.append(n)
+    except Exception:
+        logger.exception("Could not scan %s for figures", path)
+    return pages
+
+
+VISION_PROMPT = (
+    "Describe every chart, diagram, figure or photo in this image for a search index. "
+    "State titles, axes, units, series, the key numbers and the trend or takeaway. "
+    "Ignore body text that is plain prose. If there is no figure, reply exactly: NONE"
+)
+
+
+def describe_image(png: bytes) -> str:
+    """Ask VISION_MODEL to describe the figures in an image. Returns '' when there are none."""
+    import base64
+
+    from langchain_core.messages import HumanMessage
+
+    from halo.core.llm import vision_llm
+
+    msg = HumanMessage(content=[
+        {"type": "text", "text": VISION_PROMPT},
+        {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(png).decode()}},
+    ])
+    text = str(getattr(vision_llm().invoke([msg]), "content", "")).strip()
+    return "" if text.upper().startswith("NONE") else text
+
+
 def table_to_markdown(rows: List[List]) -> str:
     """Rows from pdfplumber -> a Markdown table. The first non-empty row is the header."""
     rows = [[_cell(c) for c in row] for row in rows if row and any(c not in (None, "") for c in row)]

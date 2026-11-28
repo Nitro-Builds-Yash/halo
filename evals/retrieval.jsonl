@@ -1,0 +1,18 @@
+// Retrieval benchmark for the bundled corpus (evals/corpus). Each question names the document's
+// subject, but the matching passage often doesn't, so plain chunks can miss it.
+{"question": "How long is the Atlas X2 warranty?", "source": "atlas-x2-manual.md", "contains": "24 months"}
+{"question": "How long is the warranty on the Nimbus router?", "source": "nimbus-router-guide.md", "contains": "36 months"}
+{"question": "What does error E7 mean on the robot vacuum?", "source": "atlas-x2-manual.md", "contains": "wheel is stuck"}
+{"question": "How often should I replace the vacuum's HEPA filter?", "source": "atlas-x2-manual.md", "contains": "every 3 months"}
+{"question": "How long does the Atlas battery last on eco?", "source": "atlas-x2-manual.md", "contains": "140 minutes"}
+{"question": "How do I factory reset the Nimbus R5?", "source": "nimbus-router-guide.md", "contains": "10 seconds"}
+{"question": "When does the router install firmware updates?", "source": "nimbus-router-guide.md", "contains": "3 a.m."}
+{"question": "Is surge damage covered for the router?", "source": "nimbus-router-guide.md", "contains": "surge"}
+{"question": "What is the hotel limit in the travel policy?", "source": "travel-policy.md", "contains": "180 US dollars"}
+{"question": "What is the daily meal allowance when travelling?", "source": "travel-policy.md", "contains": "60 US dollars"}
+{"question": "When can employees fly business class?", "source": "travel-policy.md", "contains": "Business class"}
+{"question": "How many days of annual leave do staff get?", "source": "leave-policy.md", "contains": "22 days"}
+{"question": "How much parental leave do primary caregivers get?", "source": "leave-policy.md", "contains": "26 weeks"}
+{"question": "When is a doctor's note needed for sick leave?", "source": "leave-policy.md", "contains": "longer than 3 days"}
+{"question": "How far in advance must leave be requested?", "source": "leave-policy.md", "contains": "2 weeks"}
+{"question": "What is the deadline for travel expense claims?", "source": "travel-policy.md", "contains": "within 30 days"}

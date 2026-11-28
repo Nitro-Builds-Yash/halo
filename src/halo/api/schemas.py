@@ -49,6 +49,23 @@ class IngestResponse(BaseModel):
     total_documents: int
     total_chunks: int
     rejected_files: List[str] = Field(default_factory=list)
+    skipped_files: List[str] = Field(default_factory=list, description="Unchanged since last indexed")
+
+
+class FeedbackRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=2000)
+    answer: str = Field(default="", max_length=20000)
+    rating: Literal["up", "down"]
+    comment: str = Field(default="", max_length=2000)
+    sources: List[str] = Field(default_factory=list, max_length=20)
+
+
+class FeedbackSummary(BaseModel):
+    total: int
+    up: int
+    down: int
+    satisfaction: Optional[float] = Field(description="Share of thumbs-up, 0.0 to 1.0")
+    recent_down: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 class DocumentInfo(BaseModel):
@@ -79,6 +96,7 @@ class JobResponse(BaseModel):
     pages: int = 0
     chunks: int = 0
     failed_files: List[str] = Field(default_factory=list)
+    skipped_files: List[str] = Field(default_factory=list, description="Unchanged since last indexed")
     rejected_files: List[str] = Field(default_factory=list)
     error: Optional[str] = None
     created_at: float

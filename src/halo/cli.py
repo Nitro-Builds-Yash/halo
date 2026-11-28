@@ -9,6 +9,7 @@
     halo ui                   start the Streamlit app
 """
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -252,7 +253,34 @@ def cmd_docs(args):
     console.print(table)
 
 
+def cmd_feedback(args):
+    from halo.core import feedback
+
+    if args.export:
+        rows = feedback.export_eval_rows(include_up=args.include_up)
+        with open(args.export, "w", encoding="utf-8") as f:
+            f.write("// From user feedback. Fill in each empty \"reference\" with the correct answer.\n")
+            for r in rows:
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        console.print(f"Wrote {len(rows)} question(s) to {escape(args.export)}")
+        return
+    s = feedback.summary()
+    if not s["total"]:
+        console.print("[dim]No feedback yet. Rate answers with 👍/👎 in the web app.[/dim]")
+        return
+    pct = f"{s['satisfaction'] * 100:.0f}%" if s["satisfaction"] is not None else "n/a"
+    console.print(f"👍 {s['up']}  👎 {s['down']}  satisfaction [bold]{pct}[/bold] ({s['total']} ratings)")
+    for r in s["recent_down"]:
+        console.print(f"  👎 {escape(r['question'] or '')}" + (f" [dim]({escape(r['comment'])})[/dim]" if r.get("comment") else ""))
+
+
 # ---------------------------------------------------------------- servers
+
+def cmd_mcp(_args):
+    from halo.mcp_server import main as mcp_main
+
+    mcp_main()
+
 
 def cmd_serve(args):
     import uvicorn
@@ -285,7 +313,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("question", nargs="+")
     p.set_defaults(func=cmd_ask)
 
-    p = sub.add_parser("ingest", help="index files or folders (.pdf, .txt, .md)")
+    p = sub.add_parser("ingest", help="index files or folders (.pdf, .txt, .md, images)")
     p.add_argument("paths", nargs="+")
     p.set_defaults(func=cmd_ingest)
 
@@ -299,6 +327,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--port", type=int, default=settings.PORT)
     p.add_argument("--reload", action="store_true")
     p.set_defaults(func=cmd_serve)
+
+    sub.add_parser("mcp", help="run as an MCP server on stdio (Claude Desktop, Cursor, ...)").set_defaults(func=cmd_mcp)
+
+    p = sub.add_parser("feedback", help="show answer ratings, or export thumbs-down as eval questions")
+    p.add_argument("--export", metavar="FILE", help="write eval rows (JSONL) for evals/run_eval.py")
+    p.add_argument("--include-up", action="store_true", help="also export thumbs-up answers as references")
+    p.set_defaults(func=cmd_feedback)
 
     p = sub.add_parser("ui", help="start the Streamlit app")
     p.add_argument("--port", type=int, default=8501)

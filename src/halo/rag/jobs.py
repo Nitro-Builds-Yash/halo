@@ -31,6 +31,7 @@ class Job:
     pages: int = 0
     chunks: int = 0
     failed_files: List[str] = field(default_factory=list)
+    skipped_files: List[str] = field(default_factory=list)
     error: Optional[str] = None
     created_at: float = field(default_factory=time.time)
     finished_at: Optional[float] = None
@@ -62,11 +63,13 @@ class JobRegistry:
         with self._lock:
             if event == "start":
                 job.current = name
-            elif event in ("done", "failed"):
+            elif event in ("done", "failed", "skipped"):
                 job.done += 1
                 job.current = None
                 if event == "failed":
                     job.failed_files.append(f"{name}: {info or 'could not be read'}")
+                elif event == "skipped":
+                    job.skipped_files.append(name)
 
     def _run(self, job: Job, paths: List[str], names: List[str], cleanup_dir: Optional[str]) -> None:
         job.status = "running"

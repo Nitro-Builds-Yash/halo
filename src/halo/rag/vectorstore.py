@@ -115,5 +115,24 @@ class HybridRetriever:
         fused = [{**lookup[key], "rrf_score": score} for key, score in rrf_fuse(rankings, self.rrf_k)]
 
         if use_rerank and fused:
-            return self.reranker.rerank(query, fused, top_k=top_k)
-        return fused[:top_k]
+            return expand_parents(self.reranker.rerank(query, fused, top_k=top_k))
+        return expand_parents(fused[:top_k])
+
+
+def expand_parents(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Small-to-big: swap each matched chunk for its stored parent window (PARENT_CHUNK_SIZE),
+    keeping the best-ranked hit when two chunks share a parent."""
+    out, seen = [], set()
+    for item in items:
+        meta = item.get("metadata") or {}
+        parent = meta.get("parent")
+        if not parent:
+            out.append(item)
+            continue
+        key = (meta.get("source"), parent[:200])
+        if key in seen:
+            continue
+        seen.add(key)
+        header = meta.get("context")
+        out.append({**item, "content": f"{header}\n{parent}" if header else parent, "matched": item["content"]})
+    return out

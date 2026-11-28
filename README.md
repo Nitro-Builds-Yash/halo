@@ -232,6 +232,12 @@ flowchart LR
 | **Spending limit** | Stops a question before the next LLM call once it has spent its budget, and returns a clear message instead of an unverified answer. | `MAX_COST_PER_QUERY_USD` |
 | **Model routing** | Light steps (relevance grading, query planning and rewriting, follow-up condensing, hop planning) run on a cheaper model; answers and verification use the main one. | `FAST_LLM_MODEL` |
 | **Model fallback** | If the main model errors, times out or is rate-limited, the call is retried on a backup model, which can be a local Ollama model. | `FALLBACK_LLM_MODEL`, `FALLBACK_BASE_URL` |
+| **Contextual chunks** | Each chunk is indexed with its document, page and section (`[manual.md · Warranty]`), so a passage that only says "the device" is still found by a search for the product. `llm` mode adds a one-sentence summary of where the chunk sits ([contextual retrieval](https://www.anthropic.com/news/contextual-retrieval)). | `CONTEXTUAL_CHUNKS=header\|llm\|off` |
+| **Small-to-big retrieval** | Small chunks are matched precisely; the model is handed the larger window around each one. | `PARENT_CHUNK_SIZE` |
+| **Retrieval quality gate** | A bundled benchmark (`evals/retrieval_eval.py`) runs on every PR with no API key and fails CI if hit rate @3 drops below 0.9. | – |
+| **User feedback loop** | 👍/👎 on every answer, counted in `/metrics`. `halo feedback --export` turns thumbs-down into eval questions. | `FEEDBACK_PATH` |
+| **MCP server** | `halo mcp` exposes `ask`, `search` and `list_documents` to Claude Desktop, Claude Code, Cursor and any MCP client. | – |
+| **Figure understanding** | A vision model describes charts and diagrams in PDFs and images, so their numbers become searchable. Works with OpenAI or a local model such as llava. | `VISION_MODEL` |
 | **Agentic multi-hop search** | For multi-part questions, a planner reads what was found and runs up to `MAX_HOPS` follow-up searches for missing facts ("who leads the team that built X, and when did they join?"). | `AGENTIC_SEARCH=auto\|on\|off` |
 
 Example `usage` in a response:
@@ -275,7 +281,7 @@ Keyword queries are about **60× faster**. Set `HALO_NATIVE=0` to use the Python
 
 ### Web app
 
-`halo serve` (or Docker) serves the web app at **http://localhost:8000**. You can chat with follow-ups, pick up recent conversations from the sidebar, drag in documents (with an indexing progress bar), watch each pipeline step live, hover a sentence to see its source, and open citations at the right PDF page. It has light and dark themes.
+`halo serve` (or Docker) serves the web app at **http://localhost:8000**. You can chat with follow-ups, pick up recent conversations from the sidebar, rate answers 👍/👎, drag in documents (with an indexing progress bar), watch each pipeline step live, hover a sentence to see its source, and open citations at the right PDF page. It has light and dark themes.
 
 ### Command line
 
@@ -283,11 +289,23 @@ Keyword queries are about **60× faster**. Set `HALO_NATIVE=0` to use the Python
 | --- | --- |
 | `halo` | Interactive chat with live pipeline steps and follow-up questions (`new` resets the conversation) |
 | `halo ask "question"` | Answer one question and exit |
-| `halo ingest ./docs a.pdf` | Index files and folders (`.pdf`, `.txt`, `.md`). Re-ingesting a file replaces it. |
+| `halo ingest ./docs a.pdf` | Index files and folders (`.pdf`, `.txt`, `.md`, images). Changed files are replaced; unchanged ones are skipped. |
+| `halo mcp` | Run as an MCP server on stdio (see below) |
+| `halo feedback [--export FILE]` | Answer ratings, or export thumbs-down as eval questions |
 | `halo docs` / `halo docs rm a.pdf` | List indexed documents / remove one |
 | `halo serve [--reload]` | Start the API and web app on port 8000 |
 | `halo ui` | Start the Streamlit app on port 8501 |
 | `haloctl …` | The native Rust client: `ask`, `chat`, `upload`, `docs`, `health` |
+
+### MCP server (Claude Desktop, Claude Code, Cursor)
+
+`halo mcp` lets AI assistants use your documents as tools: `ask` (verified answer with citations), `search` (raw passages, no LLM) and `list_documents`. For Claude Desktop, add to `claude_desktop_config.json`:
+
+```json
+{ "mcpServers": { "halo": { "command": "halo", "args": ["mcp"] } } }
+```
+
+For Claude Code: `claude mcp add halo -- halo mcp`.
 
 ### Streamlit app
 
@@ -362,6 +380,8 @@ All settings live in `.env`; see [`.env.example`](./.env.example) for the full l
 | `CACHE_SIMILARITY` | `0.92` | How similar a question must be to reuse an answer |
 | `API_KEY` | – | Require `X-API-Key` on the API |
 | `CHROMA_HOST` | – | Use a Chroma server instead of local files |
+| `CONTEXTUAL_CHUNKS` / `PARENT_CHUNK_SIZE` | `header` / `0` | Chunk headers (or LLM summaries); small-to-big retrieval window |
+| `VISION_MODEL` | – | Describe charts and figures in PDFs and images |
 | `EXTRACT_TABLES` / `OCR` | `true` / `auto` | PDF tables as Markdown chunks; OCR for scanned pages and images when Tesseract is installed |
 | `LANGSMITH_TRACING` / `LANGSMITH_API_KEY` | `false` / – | Trace every step in LangSmith |
 
@@ -376,8 +396,20 @@ cp evals/dataset.example.jsonl evals/dataset.jsonl     # write 30–50 Q&A pairs
 python -m evals.run_eval --dataset evals/dataset.jsonl # results → evals/results/*.json
 ```
 
-> [!NOTE]
-> Benchmark results will be published here once they've been run on a real corpus.
+### Retrieval benchmark (runs in CI, no API key)
+
+`python -m evals.retrieval_eval` indexes a small bundled corpus (product manuals and HR policies in `evals/corpus/`) with halo's real chunker and keyword index, asks 16 questions, and reports where the passage with the answer ranks. Most questions name a product the passage itself doesn't mention, which is exactly what contextual chunk headers fix:
+
+| Chunks | Hit rate @3 | MRR |
+| --- | --- | --- |
+| Plain (`CONTEXTUAL_CHUNKS=off`) | 0.88 | 0.78 |
+| With headers (`header`, the default) | **1.00** | **0.93** |
+
+CI fails if hit rate @3 falls below 0.9. Point it at your own documents with `--corpus ./docs --dataset my.jsonl`.
+
+### Answer quality from user feedback
+
+`halo feedback --export evals/from-feedback.jsonl` writes every 👎 question as an eval row. Fill in the reference answers and run them through `run_eval.py`, so real failures become regression tests.
 
 ## 🗂️ Project structure
 
@@ -391,12 +423,13 @@ halo/
 │   ├── ui/app.py            #   Streamlit app
 │   ├── core/                #   settings, model clients, cache, tracing, logging
 │   ├── tools/               #   web search
+│   ├── mcp_server.py        #   `halo mcp`: MCP tools over stdio
 │   └── cli.py               #   the `halo` command
 ├── crates/                  # Rust workspace
 │   ├── halo-native/         #   PyO3 extension (BM25, tokenizer, evidence, RRF)
 │   └── halo-cli/            #   `haloctl` native client
 ├── tests/                   # Python tests (LLMs and search mocked)
-├── evals/                   # RAGAS quality eval · perf/ Rust vs Python benchmark
+├── evals/                   # retrieval_eval.py (CI gate) + corpus/ · RAGAS eval · perf/ Rust vs Python
 ├── deploy/                  # Dockerfile, docker-compose.yml
 ├── docs/                    # images and interview notes
 ├── render.yaml              # one-click Render deploy
@@ -423,7 +456,7 @@ Each release is listed on the [Releases page](https://github.com/Nitro-Builds-Ya
 - [x] Hybrid search, per-chunk relevance gate, batched grading
 - [x] Document management, Docker, local-LLM support
 - [x] Real RAGAS evaluation harness
-- [ ] Publish benchmark results on a public corpus
+- [x] Retrieval benchmark with a CI quality gate
 - [x] Multi-turn chat (follow-ups rewritten into standalone questions)
 - [x] Citations that link to the original document page
 - [x] LangSmith tracing and one-click Render deploy
@@ -432,6 +465,8 @@ Each release is listed on the [Releases page](https://github.com/Nitro-Builds-Ya
 - [x] Built-in web app
 - [x] Prompt-injection guard, cost tracking, model fallback/routing, multi-hop search
 - [x] Table extraction, OCR for scanned PDFs and images, background uploads with progress, saved conversations
+- [x] Contextual chunks, small-to-big retrieval, skip unchanged files, figure descriptions, MCP server, feedback loop
+- [ ] Answer-quality (RAGAS) results on a public corpus
 
 ## 📄 License
 

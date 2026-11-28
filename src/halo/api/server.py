@@ -17,8 +17,17 @@ from halo.agents.conversation import condense_question
 from halo.agents.graph import graph
 from halo.agents.runner import budget_stopped, cache_payload, cached_answer, finish, should_cache, summarize
 from halo.agents.state import initial_state
-from halo.api.schemas import DeleteResponse, DocumentList, IngestResponse, JobResponse, QueryRequest, QueryResponse
-from halo.core import metrics, usage
+from halo.api.schemas import (
+    DeleteResponse,
+    DocumentList,
+    FeedbackRequest,
+    FeedbackSummary,
+    IngestResponse,
+    JobResponse,
+    QueryRequest,
+    QueryResponse,
+)
+from halo.core import feedback, metrics, usage
 from halo.core.config import settings
 from halo.core.log import get_logger
 from halo.core.semantic_cache import SemanticCache
@@ -280,9 +289,15 @@ async def upload_documents(files: List[UploadFile] = File(...), background: bool
 
     try:
         failed: List[str] = []
-        num_docs, num_chunks = await run_in_threadpool(
-            ingest_file_list, saved_paths, source_names,
-            lambda event, name, info=None: failed.append(f"{name}: {info}") if event == "failed" else None)
+        skipped: List[str] = []
+
+        def track(event, name, info=None):
+            if event == "failed":
+                failed.append(f"{name}: {info}")
+            elif event == "skipped":
+                skipped.append(name)
+
+        num_docs, num_chunks = await run_in_threadpool(ingest_file_list, saved_paths, source_names, track)
     except Exception:
         logger.exception("Ingestion failed")
         raise HTTPException(status_code=500, detail="Failed to ingest files. Check server logs.") from None
@@ -290,14 +305,30 @@ async def upload_documents(files: List[UploadFile] = File(...), background: bool
         shutil.rmtree(temp_dir, ignore_errors=True)
 
     # New or replaced documents can change answers: drop cached ones.
-    await run_in_threadpool(semantic_cache.clear)
+    if num_chunks:
+        await run_in_threadpool(semantic_cache.clear)
+    note = f" {len(skipped)} unchanged file(s) skipped." if skipped else ""
     return IngestResponse(
         status="success",
-        message=f"Ingested {num_docs} page(s) into {num_chunks} chunks.",
+        message=f"Ingested {num_docs} page(s) into {num_chunks} chunks.{note}",
+        skipped_files=skipped,
         total_documents=num_docs,
         total_chunks=num_chunks,
         rejected_files=rejected + failed,
     )
+
+
+@app.post("/api/v1/feedback", status_code=201, dependencies=[Depends(require_api_key)])
+def submit_feedback(item: FeedbackRequest):
+    """Thumbs up/down on an answer. Stored as JSONL; export thumbs-down as eval questions with
+    `halo feedback --export`."""
+    feedback.record(item.model_dump())
+    return {"status": "recorded"}
+
+
+@app.get("/api/v1/feedback", response_model=FeedbackSummary, dependencies=[Depends(require_api_key)])
+def feedback_summary():
+    return feedback.summary()
 
 
 @app.get("/api/v1/jobs/{job_id}", response_model=JobResponse, dependencies=[Depends(require_api_key)])
