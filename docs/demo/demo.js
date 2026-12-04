@@ -130,7 +130,7 @@
   window.addEventListener("DOMContentLoaded", () => {
     const bar = document.createElement("div");
     bar.className = "demo-ribbon";
-    bar.innerHTML = 'Live demo with sample data and canned answers (uploads are simulated) · <a href="https://github.com/Nitro-Builds-Yash/halo#-quickstart">Run halo on your own documents →</a>';
+    bar.innerHTML = 'This is a demo: sample documents, pre-written answers, pretend uploads. <a href="https://github.com/Nitro-Builds-Yash/halo#quick-start">Run it on your own files →</a>';
     document.body.prepend(bar);
     const s = document.querySelectorAll(".suggestion");
     const prompts = ["What is the refund window?", "How long does shipping take?",

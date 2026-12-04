@@ -1,5 +1,6 @@
+/* Demo-only banner on the GitHub Pages build. */
 .demo-ribbon { position: fixed; top: 0; left: 0; right: 0; z-index: 60; text-align: center; font-size: 12.5px;
-  padding: 6px 12px; color: #fff; background: linear-gradient(135deg, #4f5bd5, #7c4dff); }
-.demo-ribbon a { color: #fff; font-weight: 600; text-decoration: underline; }
+  padding: 6px 12px; color: var(--bg); background: var(--ink); }
+.demo-ribbon a { color: var(--bg); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 body { padding-top: 30px; }
 .app { height: calc(100vh - 30px); }
