@@ -1,11 +1,7 @@
-"""Contextual chunks, parent windows, unchanged-file skipping, figures, feedback, MCP, eval gate."""
-import io
-import json
-
+"""Chunk headers, parent windows and figure descriptions at ingest time."""
 import pytest
 from langchain_core.documents import Document
 
-from halo.core import feedback
 from halo.core.config import settings
 from halo.rag import ingest
 from halo.rag.vectorstore import expand_parents
@@ -82,56 +78,3 @@ def test_pdf_figure_inserted_after_its_page(tmp_path, monkeypatch):
     docs = ingest.load_file_with_metadata(str(path), "r.pdf")
     kinds = [(d.metadata["page"], d.metadata.get("content_type")) for d in docs]
     assert kinds == [(1, None), (1, "figure"), (2, None)]
-
-
-def test_feedback_record_summary_export(tmp_path):
-    path = str(tmp_path / "fb.jsonl")
-    feedback.record({"question": "Q1", "answer": "A1", "rating": "up"}, path)
-    feedback.record({"question": "Q2", "answer": "bad", "rating": "down", "comment": "wrong page"}, path)
-    feedback.record({"question": "q2", "answer": "bad", "rating": "down"}, path)
-    s = feedback.summary(path)
-    assert (s["total"], s["up"], s["down"]) == (3, 1, 2) and s["satisfaction"] == pytest.approx(0.3333, abs=1e-3)
-    rows = feedback.export_eval_rows(path)
-    assert rows == [{"question": "Q2", "reference": "", "note": "wrong page"}]
-    assert {"question": "Q1", "reference": "A1"} in feedback.export_eval_rows(path, include_up=True)
-
-
-def test_mcp_protocol_roundtrip(monkeypatch):
-    from halo import mcp_server
-
-    monkeypatch.setitem(mcp_server.HANDLERS, "ask", lambda a: f"answer to {a['question']}")
-    lines = [
-        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05"}},
-        {"jsonrpc": "2.0", "method": "notifications/initialized"},
-        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
-        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "ask", "arguments": {"question": "hi"}}},
-        {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "nope"}},
-        {"jsonrpc": "2.0", "id": 5, "method": "bogus"},
-    ]
-    out = io.StringIO()
-    mcp_server.serve(io.StringIO("\n".join(json.dumps(m) for m in lines) + "\nnot json\n"), out)
-    resp = [json.loads(x) for x in out.getvalue().splitlines()]
-    assert [r["id"] for r in resp] == [1, 2, 3, 4, 5, None]          # no reply to the notification
-    assert resp[0]["result"]["protocolVersion"] == "2024-11-05"
-    assert {t["name"] for t in resp[1]["result"]["tools"]} == {"ask", "search", "list_documents"}
-    assert resp[2]["result"]["content"][0]["text"] == "answer to hi" and not resp[2]["result"]["isError"]
-    assert resp[3]["error"]["code"] == -32602 and resp[4]["error"]["code"] == -32601
-    assert resp[5]["error"]["code"] == -32700
-
-
-def test_mcp_tool_errors_are_results():
-    from halo import mcp_server
-
-    r = mcp_server.handle({"jsonrpc": "2.0", "id": 9, "method": "tools/call",
-                           "params": {"name": "search", "arguments": {"query": ""}}})
-    assert r["result"]["isError"] and "query is required" in r["result"]["content"][0]["text"]
-
-
-def test_retrieval_benchmark_gate():
-    from evals import retrieval_eval
-
-    rows = retrieval_eval.load_rows(retrieval_eval.os.path.join(retrieval_eval.HERE, "retrieval.jsonl"))
-    off = retrieval_eval.evaluate(retrieval_eval.os.path.join(retrieval_eval.HERE, "corpus"), rows, "off", 3, 120)
-    header = retrieval_eval.evaluate(retrieval_eval.os.path.join(retrieval_eval.HERE, "corpus"), rows, "header", 3, 120)
-    assert header["hit_rate"] >= 0.9 and header["mrr"] > off["mrr"]
-    assert retrieval_eval.main(["--min-hit-rate", "1.01"]) == 1

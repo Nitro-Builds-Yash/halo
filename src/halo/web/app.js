@@ -95,7 +95,7 @@
       const data = await r.json();
       $("docCount").textContent = data.documents.length;
       list.innerHTML = "";
-      if (!data.documents.length) { list.innerHTML = '<li class="empty-docs">No documents yet</li>'; return; }
+      if (!data.documents.length) { list.innerHTML = '<li class="empty-docs">Nothing here yet. Add a PDF or a text file to start.</li>'; return; }
       for (const d of data.documents) {
         const ext = (d.source.split(".").pop() || "").toLowerCase();
         const li = el("li", "doc");
@@ -259,9 +259,9 @@
       body = body.slice(0, at) + `<span class="sent ${s.supported ? "ok" : "bad"}" data-i="${i}">${needle}</span>${refs}` + body.slice(at + needle.length);
     });
 
-    const badge = msg.cached ? '<span class="badge cache">⚡ Cached</span>'
-      : msg.fallback ? '<span class="badge warn">Partial · not verified</span>'
-      : '<span class="badge ok">✓ Verified</span>';
+    const badge = msg.cached ? '<span class="badge cache">Answered before, from cache</span>'
+      : msg.fallback ? '<span class="badge warn">Partial answer, not fully checked</span>'
+      : '<span class="badge ok">Checked against your sources</span>';
     card.className = `card${msg.fallback ? " fallback" : ""}`;
     card.innerHTML = `
       <div class="answer-head">${badge}
@@ -272,8 +272,8 @@
     if (judged.length) {
       const ev = el("details", "evidence");
       if (unsupported) ev.open = true;
-      ev.innerHTML = `<summary>${unsupported ? `⚠ ${unsupported} of ${judged.length} sentences not found in the sources`
-        : `✓ All ${judged.length} sentences supported by the sources`}</summary>`;
+      ev.innerHTML = `<summary>${unsupported ? `${unsupported} of ${judged.length} sentences couldn't be matched to a source`
+        : `All ${judged.length} sentences are backed by a source`}</summary>`;
       const listEl = el("div", "ev-list");
       sentences.forEach((s, i) => {
         if (s.supported === null || s.supported === undefined) return;
@@ -299,7 +299,7 @@
 
     const flags = msg.security_flags || [];
     if (flags.length) {
-      const box = el("div", "guard", `<b>🛡 ${flags.length} hidden instruction${flags.length > 1 ? "s" : ""} blocked.</b>
+      const box = el("div", "guard", `<b>${flags.length} hidden instruction${flags.length > 1 ? "s" : ""} blocked.</b>
         Text in the sources tried to instruct the AI; halo ${flags[0].action === "flagged" ? "flagged" : "removed"} it before answering.`);
       const list = el("ul");
       flags.slice(0, 4).forEach((f) => list.appendChild(el("li", "", `${esc(f.source || "source")}${f.page != null ? `, p.${esc(f.page)}` : ""}: <q>${esc(f.excerpt)}</q>`)));
@@ -320,7 +320,7 @@
     }
 
     const meta = [];
-    (msg.hops || []).forEach((h) => meta.push(`🧭 searched “${esc(h.query)}”`));
+    (msg.hops || []).forEach((h) => meta.push(`also searched “${esc(h.query)}”`));
     const u = msg.usage;
     if (u) {
       const tokens = (u.input_tokens || 0) + (u.output_tokens || 0);
@@ -334,8 +334,8 @@
 
   function feedbackRow(msg) {
     const row = el("div", "feedback", `<span>Was this helpful?</span>
-      <button class="fb" data-r="up" title="Helpful" aria-label="Helpful">👍</button>
-      <button class="fb" data-r="down" title="Not helpful" aria-label="Not helpful">👎</button>`);
+      <button class="fb" data-r="up" title="Helpful" aria-label="Helpful">Helpful</button>
+      <button class="fb" data-r="down" title="Not helpful" aria-label="Not helpful">Not really</button>`);
     if (msg.rated) { row.classList.add("rated"); row.querySelector(`[data-r="${msg.rated}"]`).classList.add("on"); }
     row.querySelectorAll(".fb").forEach((b) => b.addEventListener("click", async () => {
       if (row.classList.contains("rated")) return;
@@ -350,7 +350,7 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         msg.rated = rating;
         row.classList.add("rated"); b.classList.add("on");
-        row.querySelector("span").textContent = "Thanks for the feedback";
+        row.querySelector("span").textContent = "Thanks, noted.";
         persistConversation();
       } catch (e) { toast(`Couldn't send feedback: ${e.message}`, "err"); }
     }));
@@ -456,7 +456,7 @@
     tpl.innerHTML = emptyHtml;
     chat.appendChild(tpl.content);
     bindSuggestions();
-    $("topbarTitle").textContent = "New conversation";
+    $("topbarTitle").textContent = "New question";
     input.focus();
   }
 

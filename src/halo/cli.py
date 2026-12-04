@@ -277,7 +277,7 @@ def cmd_feedback(args):
 # ---------------------------------------------------------------- servers
 
 def cmd_mcp(_args):
-    from halo.mcp_server import main as mcp_main
+    from halo.api.mcp import main as mcp_main
 
     mcp_main()
 

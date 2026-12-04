@@ -2,6 +2,15 @@
 
 All notable changes to halo are documented here. Each version's section becomes its GitHub release notes.
 
+## [2.8.1] - 2026-12-04
+
+A calmer look and a tidier repo. No behaviour changes.
+
+#### Changed
+- **Web app redesign**: warm paper tones with one accent colour, serif headings, no gradients or glow effects, a plainer empty screen with questions as a simple list, and quieter answer cards. Labels are written in plain words ("Checked against your sources", "Helpful" / "Not really") instead of emoji. Light is the default; dark keeps the same palette.
+- **README rewritten** to be shorter and easier to read: what halo does, how to run it, how it works, and the benchmark, without the badge wall and emoji headings.
+- **Layout**: the MCP server moved to `halo/api/mcp.py` beside the HTTP API, and the v2.8 tests are split by topic (`test_chunking`, `test_feedback`, `test_mcp`, `test_retrieval_eval`). Unused images were removed and the screenshot was updated.
+
 ## [2.8.0] - 2026-11-28
 
 Better retrieval you can measure, an MCP server and a feedback loop.
