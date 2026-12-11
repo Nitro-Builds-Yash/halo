@@ -2,6 +2,16 @@
 
 All notable changes to halo are documented here. Each version's section becomes its GitHub release notes.
 
+## [2.8.3] - 2026-12-11
+
+#### Changed
+- Dependencies updated: LangChain 1.x and LangGraph 1.2, uvicorn, pypdf, Streamlit, ruff, setuptools, all GitHub Actions, and the Docker image now runs on Python 3.13.
+- Rust extension moved to PyO3 0.30 (`allow_threads` is now `detach`).
+- Dependabot only raises a Python minimum version when it has to, so there are fewer update PRs.
+
+#### Added
+- Contributing guide, security policy, code of conduct, issue templates (bug report, feature idea) and a pull request template in `.github/`.
+
 ## [2.8.2] - 2026-12-11
 
 #### Changed

@@ -1,0 +1,38 @@
+name: Bug report
+description: Something doesn't work the way the docs say it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. halo ingest ./docs
+        2. halo ask "..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: halo version
+      description: Run `halo --version` or check `src/halo/__init__.py`.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options: [Web app, API, CLI, Streamlit app, MCP server, Docker, Other]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error output
+      description: Remove any API keys first.
+      render: text

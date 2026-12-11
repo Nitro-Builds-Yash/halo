@@ -3,6 +3,9 @@ version: 2
 updates:
   - package-ecosystem: pip
     directory: /
+    # Only raise a minimum version when the new release falls outside the allowed range,
+    # instead of opening a PR for every release.
+    versioning-strategy: increase-if-necessary
     schedule: { interval: weekly, day: monday }
     open-pull-requests-limit: 5
     groups:
