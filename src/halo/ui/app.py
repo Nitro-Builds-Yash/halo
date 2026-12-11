@@ -27,54 +27,49 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Same visual language as the web app served at "/" (src/halo/web).
+# Same look as the web app served at "/" (src/halo/web): warm paper tones, one accent, serif headings.
 st.markdown("""
 <style>
-:root { --accent:#7c8cff; --accent-2:#a78bfa; --good:#3ecf8e; --warn:#f5b84a; --line:rgba(128,140,170,.22); }
-html, body, [class*="css"] { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+:root { --accent:#b4532a; --good:#3d7a4b; --warn:#a2650f; --line:rgba(120,100,70,.22);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Charter,Georgia,serif; }
 #MainMenu, footer, header [data-testid="stToolbar"] { visibility: hidden; }
-.block-container { max-width: 900px; padding-top: 2.2rem; }
+.block-container { max-width: 860px; padding-top: 2.2rem; }
 [data-testid="stSidebar"] { border-right: 1px solid var(--line); }
 [data-testid="stSidebar"] .block-container { padding-top: 1.4rem; }
+h1, h2, h3 { font-family: var(--serif) !important; font-weight: 500 !important; }
 
-.halo-brand { display:flex; align-items:center; gap:12px; margin-bottom:.4rem; }
-.halo-logo { width:34px; height:34px; border-radius:50%; background:conic-gradient(from 200deg,var(--accent),var(--accent-2),var(--accent));
-  display:grid; place-items:center; box-shadow:0 0 22px rgba(124,140,255,.25); }
-.halo-logo::after { content:""; width:22px; height:22px; border-radius:50%; background:var(--background-color, #0e1117); }
-.halo-name { font-weight:700; font-size:20px; line-height:1.1; }
+.halo-brand { display:flex; align-items:center; gap:10px; margin-bottom:.4rem; }
+.halo-logo { width:24px; height:24px; border-radius:50%; border:3px solid var(--accent); }
+.halo-name { font-family:var(--serif); font-weight:600; font-size:21px; line-height:1.1; }
 .halo-tag { opacity:.6; font-size:12px; }
 
-.halo-hero { text-align:center; padding:2.2rem 0 1.4rem; }
-.halo-hero h1 { font-size:2.4rem; letter-spacing:-.03em; margin:0 0 .4rem; }
-.halo-hero h1 em { font-style:normal; background:linear-gradient(135deg,var(--accent),var(--accent-2));
-  -webkit-background-clip:text; background-clip:text; color:transparent; }
-.halo-hero p { opacity:.72; max-width:560px; margin:0 auto; }
+.halo-hero { padding:2.4rem 0 1.4rem; }
+.halo-hero h1 { font-family:var(--serif); font-weight:500; font-size:2.5rem; letter-spacing:-.02em; margin:0 0 .6rem; }
+.halo-hero h1 em { color:var(--accent); }
+.halo-hero p { opacity:.75; max-width:540px; margin:0; font-size:16px; }
 
-.step-log { display:inline-flex; align-items:center; gap:6px; margin:3px 0; padding:4px 12px; border-radius:999px;
-  border:1px solid var(--line); border-left:3px solid var(--accent); font-size:13px; }
+.step-log { margin:2px 0; font-size:13px; opacity:.8; }
 
-.citation-card { border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin-bottom:8px; }
-.citation-header { font-weight:600; font-size:13px; color:var(--accent); margin-bottom:3px; }
-.citation-snippet { font-size:13px; opacity:.78; font-style:italic; }
+.citation-card { border-bottom:1px solid var(--line); padding:8px 2px; }
+.citation-header { font-weight:600; font-size:13px; color:var(--accent); margin-bottom:2px; }
+.citation-snippet { font-family:var(--serif); font-size:14px; opacity:.8; font-style:italic; }
 
-[data-testid="stChatMessage"] { border-radius:14px; padding:.9rem 1rem; }
 [data-testid="stChatInput"] textarea { font-size:15px; }
-.stButton > button[kind="primary"] { background:linear-gradient(135deg,var(--accent),var(--accent-2)); border:0; }
-[data-testid="stFileUploaderDropzone"] { border-radius:14px; border:1.5px dashed var(--line); }
-[data-testid="stExpander"] { border-radius:12px; }
+.stButton > button[kind="primary"] { background:var(--accent); border:0; }
+[data-testid="stFileUploaderDropzone"] { border-radius:10px; border:1px dashed var(--line); }
 </style>
 """, unsafe_allow_html=True)
 
 # ---------------------------------------------------------------- helpers
 
 STEP_LABELS = {
-    "retrieve": "🔍 <b>Hybrid retrieval</b>: Chroma dense + BM25, fused with RRF, cross-encoder rerank",
-    "grade_documents": "⚖️ <b>Relevance gate</b>: per-chunk cross-encoder scores + batched LLM grading",
-    "transform_query": "🔄 <b>Query rewrite</b>: local context insufficient, preparing a web search",
-    "web_search": "🌐 <b>Web search</b>: Tavily / DuckDuckGo",
-    "generate": "✍️ <b>Answer synthesis</b>: answer with citations and confidence",
-    "increment_retry": "⚠️ <b>Not verified</b>: retrying with web context",
-    "graceful_fallback": "🛟 <b>Fallback</b>: returning best excerpts with a disclaimer",
+    "retrieve": "<b>Searched your documents</b> (keyword + vector search, reranked)",
+    "grade_documents": "<b>Kept the relevant passages</b>",
+    "transform_query": "<b>Rewrote the question</b>: your documents didn't have enough",
+    "web_search": "<b>Searched the web</b>",
+    "generate": "<b>Wrote the answer</b> with citations",
+    "increment_retry": "<b>Couldn't verify it</b>: trying again with web results",
+    "graceful_fallback": "<b>Couldn't verify an answer</b>: showing the best excerpts instead",
 }
 
 
@@ -84,7 +79,7 @@ def esc(value) -> str:
 
 
 def step(text_html: str, color: str | None = None):
-    style = f' style="border-left-color: {color};"' if color else ""
+    style = f' style="color: {color};"' if color else ""
     st.markdown(f'<div class="step-log"{style}>{text_html}</div>', unsafe_allow_html=True)
 
 
@@ -100,12 +95,12 @@ def render_confidence(confidence):
 def render_citations(citations, expanded=False):
     if not citations:
         return
-    with st.expander("📚 Source citations", expanded=expanded):
+    with st.expander("Sources", expanded=expanded):
         for c in citations:
             page = c.get("page")
             st.markdown(
                 f'<div class="citation-card">'
-                f'<div class="citation-header">📄 {esc(c.get("source", "Unknown"))}'
+                f'<div class="citation-header">{esc(c.get("source", "Unknown"))}'
                 f'{f" (page {esc(page)})" if page is not None else ""}</div>'
                 f'<div class="citation-snippet">"{esc(c.get("snippet", ""))}"</div>'
                 f"</div>",
@@ -114,7 +109,7 @@ def render_citations(citations, expanded=False):
 
 
 def render_trace(meta):
-    with st.expander("🔍 Quality & agent trace", expanded=False):
+    with st.expander("How this answer was made", expanded=False):
         col1, col2, col3, col4 = st.columns(4)
         col1.metric("Chunks used", meta.get("retained_chunks", 0))
         col2.metric("Web search", "Yes" if meta.get("web_search_used") else "No")
@@ -127,13 +122,13 @@ def render_sentences(sentences, expanded=False):
     if not judged:
         return
     unsupported = sum(1 for s in judged if not s["supported"])
-    label = (f"🧷 Sentence evidence: {unsupported} of {len(judged)} sentence(s) not found in the sources"
-             if unsupported else f"🧷 Sentence evidence: all {len(judged)} sentences supported")
+    label = (f"Evidence: {unsupported} of {len(judged)} sentences couldn't be matched to a source"
+             if unsupported else f"Evidence: all {len(judged)} sentences are backed by a source")
     with st.expander(label, expanded=expanded and unsupported > 0):
         for s in sentences:
             if s.get("supported") is None:
                 continue
-            mark = "✅" if s["supported"] else "⚠️"
+            mark = "✓" if s["supported"] else "**!**"
             st.markdown(f"{mark} **{s['text']}**")
             for src in s.get("sources", []):
                 page = f", page {src['page']}" if src.get("page") is not None else ""
@@ -157,11 +152,11 @@ def run_pipeline(question: str, history: list | None = None) -> dict:
     """Run the graph with live step updates; returns the summarized result."""
     standalone = condense_question(question, history)
     if standalone != question:
-        step(f"💬 <b>Follow-up understood as</b>: <i>{esc(standalone)}</i>")
+        step(f"<b>Read your follow-up as</b>: <i>{esc(standalone)}</i>")
     cache = SemanticCache.get_instance()
     hit = cached_answer(question, cache, standalone)
     if hit:
-        step(f"⚡ <b>Semantic cache hit</b>: similarity {esc(hit['cached_similarity'])}")
+        step(f"<b>Answered before</b>: reused a checked answer (similarity {esc(hit['cached_similarity'])})")
         return hit
 
     final_state = initial_state(standalone)
@@ -170,12 +165,12 @@ def run_pipeline(question: str, history: list | None = None) -> dict:
             update = update or {}
             if node == "decompose_query":
                 subs = update.get("sub_questions", [])
-                step(f"🧩 <b>Query plan</b>: {len(subs)} sub-question(s): <i>{esc('; '.join(subs))}</i>")
+                step(f"<b>Split into {len(subs)} questions</b>: <i>{esc('; '.join(subs))}</i>")
             elif node == "reflect":
-                step(f"🧪 <b>Verification</b>: {esc(update.get('verdict', ''))}",
-                     None if update.get("verdict") == "useful" else "#f59e0b")
+                step(f"<b>Checked the answer</b>: {esc(update.get('verdict', ''))}",
+                     None if update.get("verdict") == "useful" else "#a2650f")
             elif node in STEP_LABELS:
-                step(STEP_LABELS[node], "#ef4444" if node == "increment_retry" else None)
+                step(STEP_LABELS[node], "#a2650f" if node == "increment_retry" else None)
             final_state.update(update)
 
     result = summarize(question, final_state, standalone)
@@ -206,31 +201,31 @@ def ingest_uploads(files):
 
 with st.sidebar:
     st.markdown('''<div class="halo-brand"><span class="halo-logo"></span>
-        <div><div class="halo-name">halo</div><div class="halo-tag">ask anything · retrieve truth</div></div></div>''',
+        <div><div class="halo-name">halo</div><div class="halo-tag">answers with receipts</div></div></div>''',
                 unsafe_allow_html=True)
     st.caption("Prefer a browser app? Run `halo serve` and open http://localhost:8000")
     st.markdown("#### Documents")
     uploaded_files = st.file_uploader("Upload files (PDF, TXT, MD)", type=["pdf", "txt", "md"],
                                       accept_multiple_files=True)
-    if st.button("🚀 Ingest & index", type="primary", use_container_width=True):
+    if st.button("Add to index", type="primary", use_container_width=True):
         if not uploaded_files:
             st.warning("Please select at least one document first.")
         else:
             with st.spinner("Embedding and indexing (Chroma + BM25)..."):
                 try:
                     n_docs, n_chunks = ingest_uploads(uploaded_files)
-                    st.success(f"✅ Ingested {n_docs} page(s) into {n_chunks} chunks.")
+                    st.success(f"Indexed {n_docs} page(s) as {n_chunks} chunks.")
                 except Exception as e:
-                    st.error(f"❌ Ingestion error: {e}")
+                    st.error(f"Couldn't index those files: {e}")
 
     sources = list_sources()
     if sources:
         st.caption(f"{len(sources)} document(s) indexed")
         for doc in sources:
             col_name, col_del = st.columns([5, 1])
-            col_name.markdown(f"📄 {esc(doc['source'])}")
+            col_name.markdown(esc(doc["source"]))
             col_name.caption(f"{doc['chunks']} chunks")
-            if col_del.button("🗑️", key=f"del_{doc['source']}", help=f"Remove {doc['source']} from the index"):
+            if col_del.button("✕", key=f"del_{doc['source']}", help=f"Remove {doc['source']} from the index"):
                 delete_source(doc["source"])
                 SemanticCache.get_instance().clear()
                 st.rerun()
@@ -259,9 +254,9 @@ if "messages" not in st.session_state:
     st.session_state.messages = []
 
 if not st.session_state.messages:
-    st.markdown('''<div class="halo-hero"><h1>Answers you can <em>verify</em>.</h1>
-        <p>Ask about your documents. Every sentence comes back with the passage that supports it,
-        and anything halo can't back up is flagged.</p></div>''', unsafe_allow_html=True)
+    st.markdown('''<div class="halo-hero"><h1>Ask your documents <em>anything</em>.</h1>
+        <p>Each answer points to the page it came from. If halo can't find support for a sentence,
+        it says so instead of guessing.</p></div>''', unsafe_allow_html=True)
 
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
@@ -270,7 +265,7 @@ for msg in st.session_state.messages:
         else:
             st.markdown(msg["content"])
 
-user_query = st.chat_input("Ask a question about your policies, papers or manuals...")
+user_query = st.chat_input("What would you like to know?")
 
 if user_query:
     st.session_state.messages.append({"role": "user", "content": user_query})
@@ -278,14 +273,14 @@ if user_query:
         st.markdown(user_query)
 
     with st.chat_message("assistant"):
-        status_box = st.status("⚡ Running the CRAG pipeline...", expanded=True)
+        status_box = st.status("Working on it...", expanded=True)
         try:
             with status_box:
                 history = [{"role": m["role"], "content": m["content"]} for m in st.session_state.messages[:-1]]
                 result = run_pipeline(user_query, history)
-            status_box.update(label="✅ Done", state="complete", expanded=False)
+            status_box.update(label="Done", state="complete", expanded=False)
         except Exception as e:
-            status_box.update(label="❌ Pipeline error", state="error", expanded=True)
+            status_box.update(label="Something went wrong", state="error", expanded=True)
             st.error(f"The question could not be processed: {e}")
             st.stop()
 
