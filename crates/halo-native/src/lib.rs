@@ -48,7 +48,7 @@ fn tokenize(text: &str) -> Vec<String> {
 /// Tokenize many texts in parallel (used when building the index).
 #[pyfunction]
 fn tokenize_many(py: Python<'_>, texts: Vec<String>) -> Vec<Vec<String>> {
-    py.allow_threads(|| texts.par_iter().map(|t| tokenize_str(t)).collect())
+    py.detach(|| texts.par_iter().map(|t| tokenize_str(t)).collect())
 }
 
 /// Core BM25Plus index, independent of Python so it can be unit-tested with `cargo test`.
@@ -169,18 +169,18 @@ impl PyBm25 {
     #[new]
     #[pyo3(signature = (corpus, k1 = 1.5, b = 0.75, delta = 1.0))]
     fn new(py: Python<'_>, corpus: Vec<Vec<String>>, k1: f64, b: f64, delta: f64) -> Self {
-        let inner = py.allow_threads(|| Bm25::new(&corpus, k1, b, delta));
+        let inner = py.detach(|| Bm25::new(&corpus, k1, b, delta));
         PyBm25 { inner }
     }
 
     /// Scores for every document, in corpus order.
     fn get_scores(&self, py: Python<'_>, query: Vec<String>) -> Vec<f64> {
-        py.allow_threads(|| self.inner.scores(&query))
+        py.detach(|| self.inner.scores(&query))
     }
 
     /// (document index, score) for the best k documents that contain a query term.
     fn top_k(&self, py: Python<'_>, query: Vec<String>, k: usize) -> Vec<(usize, f64)> {
-        py.allow_threads(|| self.inner.top_k(&query, k))
+        py.detach(|| self.inner.top_k(&query, k))
     }
 
     fn __len__(&self) -> usize {
@@ -203,7 +203,7 @@ fn support_score(sentence: &str, passage: &str) -> f64 {
 /// Support scores of one sentence against many passages (parallel, GIL released).
 #[pyfunction]
 fn support_scores(py: Python<'_>, sentence: String, passages: Vec<String>) -> Vec<f64> {
-    py.allow_threads(|| evidence::support_scores(&sentence, &passages))
+    py.detach(|| evidence::support_scores(&sentence, &passages))
 }
 
 /// Reciprocal Rank Fusion of ranked key lists -> [(key, score)] best first.
