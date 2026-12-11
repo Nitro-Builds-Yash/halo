@@ -3,7 +3,7 @@
 
 # ---- Stage 1: compile the optional Rust extension (halo-native) into a wheel ----
 # Set NATIVE=0 to skip it; Halo then uses its pure-Python keyword search.
-FROM python:3.11-slim AS native
+FROM python:3.13-slim AS native
 ARG NATIVE=1
 WORKDIR /build
 COPY crates ./crates
@@ -16,7 +16,7 @@ RUN mkdir -p /wheels && if [ "$NATIVE" = "1" ]; then \
     fi
 
 # ---- Stage 2: the runtime image (no Rust toolchain in it) ----
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 # Tesseract for OCR of scanned PDFs and images (set OCR=off to skip it at runtime)
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng \
