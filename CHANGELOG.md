@@ -2,6 +2,12 @@
 
 All notable changes to halo are documented here. Each version's section becomes its GitHub release notes.
 
+## [2.8.2] - 2026-12-11
+
+#### Changed
+- **Streamlit app** (`halo ui`) now matches the web app: paper tones, one accent colour, serif headings, plain-language step labels instead of emoji, and a light theme set by `halo ui`.
+- **Dependabot** opens weekly update PRs for Python and Rust dependencies, and monthly ones for GitHub Actions and the Docker base image.
+
 ## [2.8.1] - 2026-12-04
 
 A calmer look and a tidier repo. No behaviour changes.

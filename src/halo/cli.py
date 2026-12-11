@@ -290,7 +290,11 @@ def cmd_serve(args):
 
 def cmd_ui(args):
     app = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui", "app.py")
-    cmd = [sys.executable, "-m", "streamlit", "run", app, "--server.port", str(args.port)]
+    cmd = [sys.executable, "-m", "streamlit", "run", app, "--server.port", str(args.port),
+           # Same palette as the web app; overridden by any .streamlit/config.toml you add.
+           "--theme.base", "light", "--theme.primaryColor", "#b4532a",
+           "--theme.backgroundColor", "#f6f3ec", "--theme.secondaryBackgroundColor", "#efebe1",
+           "--theme.textColor", "#1f1c17"]
     sys.exit(subprocess.call(cmd))
 
 
