@@ -276,7 +276,9 @@ def ingest_file_list(file_paths: List[str], source_names: List[str] | None = Non
 
         chunks = build_chunks(docs, source)
         if not chunks:
-            progress("failed", source, "no text found (a scanned file needs OCR: install Tesseract)")
+            scan = source.lower().endswith((".pdf",) + IMAGE_EXTENSIONS)
+            progress("failed", source, "no text found (a scanned file needs OCR: install Tesseract)"
+                     if scan else "no text found (the file is empty)")
             continue
         for c in chunks:
             c.metadata["file_hash"] = digest

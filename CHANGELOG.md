@@ -2,6 +2,18 @@
 
 All notable changes to halo are documented here. Each version's section becomes its GitHub release notes.
 
+## [2.9.2] - 2026-12-23
+
+Fixes from a full end-to-end check (API, streaming, web app, Streamlit app, CLI, MCP server and the Rust extension, all run for real).
+
+#### Fixed
+- **Uploads that index nothing no longer say "success".** The upload response's `status` is now `success`, `partial` (some files failed) or `failed` (nothing indexed), and the message says what happened, e.g. "Nothing new to index: 1 file unchanged since it was indexed".
+- **The web app no longer counts skipped or failed files as indexed** after a background upload, and says when files were skipped because they hadn't changed.
+- **An empty text file is reported as empty**, instead of being told it needs OCR.
+- **No more "Relevance scores must be between 0 and 1" warning on every question.** Dense search now uses raw distances; results and ranking are unchanged.
+- The upload box in the web app now accepts `.bmp` images, which the server already supported.
+- `/health` lists all current features (MCP server, feedback, contextual chunks, OCR and more), and `.env.example` documents `OCR_TIMEOUT_SECONDS` and `LANGSMITH_ENDPOINT`.
+
 ## [2.9.1] - 2026-12-23
 
 #### Changed
