@@ -217,7 +217,7 @@ tests/        pytest suite, one folder per part of src/halo (LLMs and search moc
 evals/        retrieval benchmark, RAGAS harness, Rust vs Python benchmark; data/ holds
               the sample documents and questions
 deploy/       Dockerfile and docker-compose.yml
-docs/         images, the demo site build, interview notes
+docs/         images and the demo site build
 ```
 
 ## Development

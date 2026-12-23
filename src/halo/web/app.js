@@ -14,7 +14,7 @@
     increment_retry: "Retrying", graceful_fallback: "Fallback", multi_hop: "Follow-up check", hop: "Follow-up search",
   };
 
-  // ---------- small helpers ----------
+  // Small helpers
   function load(k) { try { return localStorage.getItem(k); } catch { return null; } }
   function save(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } }
   function esc(s) {
@@ -68,7 +68,7 @@
     return out.join("");
   }
 
-  // ---------- server status + documents ----------
+  // Server status + documents
   async function refreshHealth() {
     const status = $("status");
     try {
@@ -171,7 +171,7 @@
     }
   }
 
-  // ---------- saved conversations (this browser only) ----------
+  // Saved conversations (this browser only)
   function loadConvs() { try { return JSON.parse(load(CONV_KEY) || "[]"); } catch { return []; } }
   function saveConvs(list) { save(CONV_KEY, JSON.stringify(list.slice(0, MAX_CONVS))); }
 
@@ -231,7 +231,7 @@
     $("sidebar").classList.remove("open");
   }
 
-  // ---------- rendering an answer ----------
+  // Rendering an answer
   function ring(conf) {
     const r = 14, c = 2 * Math.PI * r, v = Math.max(0, Math.min(1, conf || 0));
     const color = v >= 0.8 ? "var(--good)" : v >= 0.5 ? "var(--warn)" : "var(--bad)";
@@ -360,7 +360,7 @@
     return row;
   }
 
-  // ---------- chat flow ----------
+  // Chat flow
   function addUser(text) {
     $("empty")?.remove();
     const m = el("div", "msg user", `<div class="avatar">You</div><div class="bubble"></div>`);
@@ -463,7 +463,7 @@
     input.focus();
   }
 
-  // ---------- wiring ----------
+  // Wiring
   const emptyHtml = $("empty").outerHTML;
   function bindSuggestions() {
     document.querySelectorAll(".suggestion").forEach((b) => b.addEventListener("click", () => ask(b.textContent)));

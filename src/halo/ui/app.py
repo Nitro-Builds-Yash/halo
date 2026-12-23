@@ -60,7 +60,7 @@ h1, h2, h3 { font-family: var(--serif) !important; font-weight: 500 !important; 
 </style>
 """, unsafe_allow_html=True)
 
-# ---------------------------------------------------------------- helpers
+# Helpers
 
 STEP_LABELS = {
     "retrieve": "<b>Searched your documents</b> (keyword + vector search, reranked)",
@@ -197,7 +197,7 @@ def ingest_uploads(files):
         shutil.rmtree(temp_dir, ignore_errors=True)
 
 
-# ---------------------------------------------------------------- sidebar
+# Sidebar
 
 with st.sidebar:
     st.markdown('''<div class="halo-brand"><span class="halo-logo"></span>
@@ -248,7 +248,7 @@ with st.sidebar:
         st.session_state.messages = []
         st.rerun()
 
-# ---------------------------------------------------------------- chat
+# Chat
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
