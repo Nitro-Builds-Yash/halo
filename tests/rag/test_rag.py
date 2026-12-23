@@ -166,7 +166,7 @@ def test_pdf_loading_uses_one_based_pages():
     import pytest
 
     pytest.importorskip("pypdf")
-    pdf = os.path.join(os.path.dirname(__file__), "..", "docs", "interview", "HALO_CRAG_INTERVIEW_DOSSIER.pdf")
+    pdf = os.path.join(os.path.dirname(__file__), "..", "..", "docs", "interview", "HALO_CRAG_INTERVIEW_DOSSIER.pdf")
     docs = ingest.load_file_with_metadata(pdf)
     assert len(docs) > 1
     assert docs[0].metadata == {"source": "HALO_CRAG_INTERVIEW_DOSSIER.pdf", "page": 1}

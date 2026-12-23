@@ -19,6 +19,7 @@ import tempfile
 from typing import Dict, List
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, "data")
 
 
 def load_rows(path: str) -> List[Dict[str, str]]:
@@ -70,8 +71,8 @@ def evaluate(corpus: str, rows: List[Dict[str, str]], mode: str, k: int, chunk_s
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--corpus", default=os.path.join(HERE, "corpus"))
-    p.add_argument("--dataset", default=os.path.join(HERE, "retrieval.jsonl"))
+    p.add_argument("--corpus", default=os.path.join(DATA, "corpus"))
+    p.add_argument("--dataset", default=os.path.join(DATA, "retrieval.jsonl"))
     p.add_argument("--modes", nargs="+", default=["off", "header"], choices=["off", "header"])
     p.add_argument("--k", type=int, default=3)
     p.add_argument("--chunk-size", type=int, default=120, help="small chunks make the benchmark harder")

@@ -176,7 +176,7 @@ Everything is set in `.env`. [`.env.example`](./.env.example) lists every option
 
 ## Measuring it
 
-I didn't want to just claim retrieval got better, so there's a small benchmark that runs on every pull request without an API key. It indexes the sample documents in `evals/corpus/` and checks whether the passage with the answer lands in the top 3:
+I didn't want to just claim retrieval got better, so there's a small benchmark that runs on every pull request without an API key. It indexes the sample documents in `evals/data/corpus/` and checks whether the passage with the answer lands in the top 3:
 
 | | Found in top 3 | MRR |
 | --- | --- | --- |
@@ -213,8 +213,9 @@ src/halo/
   tools/      web search
   cli.py      the `halo` command
 crates/       Rust: halo-native (Python extension) and halo-cli (haloctl)
-tests/        pytest suite, with LLMs and search mocked
-evals/        retrieval benchmark, RAGAS harness, Rust vs Python benchmark
+tests/        pytest suite, one folder per part of src/halo (LLMs and search mocked)
+evals/        retrieval benchmark, RAGAS harness, Rust vs Python benchmark; data/ holds
+              the sample documents and questions
 deploy/       Dockerfile and docker-compose.yml
 docs/         images, the demo site build, interview notes
 ```

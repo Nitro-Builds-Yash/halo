@@ -2,6 +2,12 @@
 
 All notable changes to halo are documented here. Each version's section becomes its GitHub release notes.
 
+## [2.9.1] - 2026-12-23
+
+#### Changed
+- Tests are grouped by the part of halo they cover: `tests/agents`, `tests/rag`, `tests/core`, `tests/api` and `tests/interfaces`, mirroring `src/halo/`.
+- The benchmark's sample documents and question sets moved to `evals/data/`, so `evals/` holds only the scripts.
+
 ## [2.9.0] - 2026-12-23
 
 OpenAI is shutting down `gpt-4o-mini` on 14 January 2027, so halo moves to its recommended replacement.
