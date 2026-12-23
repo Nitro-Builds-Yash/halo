@@ -1,6 +1,8 @@
 import json
 from types import SimpleNamespace
 
+import pytest
+
 from halo.rag import ingest
 from halo.rag.bm25 import BM25Index, content_id
 from halo.rag.vectorstore import HybridRetriever
@@ -49,7 +51,7 @@ class FakeVectorstore:
         self.store = {}  # id -> (text, meta)
         self.docs = docs or []
 
-    def similarity_search_with_relevance_scores(self, query, k):
+    def similarity_search_with_score(self, query, k):
         return self.docs[:k]
 
     # used by ingest
@@ -186,3 +188,15 @@ def test_originals_are_stored_and_removed(tmp_path, monkeypatch):
     assert stored.read_text() == "Refunds within 30 days."
     ingest.delete_source("policy.txt")
     assert not stored.exists()
+
+
+@pytest.mark.parametrize("name, reason", [("empty.txt", "the file is empty"), ("scan.pdf", "needs OCR")])
+def test_no_text_reason_fits_the_file(tmp_path, monkeypatch, name, reason):
+    f = tmp_path / name
+    f.write_bytes(b"")
+    monkeypatch.setattr(ingest, "load_file_with_metadata", lambda path, source: [])
+    monkeypatch.setattr(ingest, "get_vectorstore", lambda: FakeVectorstore())
+    monkeypatch.setattr(ingest, "get_bm25_index", lambda: BM25Index(persist_path=str(tmp_path / "bm25.json")))
+    events = []
+    assert ingest.ingest_file_list([str(f)], [name], progress=lambda e, n, i=None: events.append((e, i))) == (0, 0)
+    assert events[-1][0] == "failed" and reason in events[-1][1]

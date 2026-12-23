@@ -19,6 +19,7 @@ def test_health(client):
     data = client.get("/health").json()
     assert data["status"] == "ok"
     assert "answer_verification_every_generation" in data["features"]
+    assert {"mcp_server", "user_feedback", "contextual_chunks"} <= set(data["features"])
 
 
 def test_upload_strips_path_traversal(client, monkeypatch):
@@ -264,3 +265,25 @@ def test_feedback_endpoints(client, tmp_path, monkeypatch):
     s = client.get("/api/v1/feedback").json()
     assert s["down"] == 1 and s["recent_down"][0]["comment"] == "missed the table"
     assert 'halo_feedback_total{rating="down"}' in client.get("/metrics").text
+
+
+@pytest.mark.parametrize("pages, chunks, skipped, failed, status, words", [
+    (2, 5, [], [], "success", "Indexed 2 page(s) as 5 chunks."),
+    (2, 5, ["a.txt"], ["b.png: x"], "partial", "1 unchanged file(s) skipped. 1 file(s) couldn't be indexed."),
+    (0, 0, ["a.txt"], [], "success", "Nothing new to index"),
+    (0, 0, [], ["b.png: x"], "failed", "Nothing could be indexed."),
+    (0, 0, ["a.txt"], ["b.png: x"], "failed", "Nothing could be indexed."),
+])
+def test_ingest_summary(pages, chunks, skipped, failed, status, words):
+    got_status, message = server.ingest_summary(pages, chunks, skipped, failed)
+    assert got_status == status and words in message
+
+
+def test_sync_upload_of_unreadable_file_is_not_success(client, monkeypatch):
+    def ingest(paths, names, progress=None):
+        progress("failed", names[0], "no text found")
+        return 0, 0
+
+    monkeypatch.setattr(server, "ingest_file_list", ingest)
+    data = client.post("/api/v1/documents/upload", files={"files": ("scan.png", b"x", "image/png")}).json()
+    assert data["status"] == "failed" and data["message"].startswith("Nothing could be indexed")

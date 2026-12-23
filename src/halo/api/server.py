@@ -135,6 +135,14 @@ def health():
             "agentic_multi_hop_search",
             "table_extraction",
             "background_ingestion_jobs",
+            "ocr_scanned_pages_and_images",
+            "contextual_chunks",
+            "small_to_big_retrieval",
+            "skip_unchanged_files",
+            "figure_descriptions",
+            "user_feedback",
+            "mcp_server",
+            "reasoning_model_support",
         ],
     }
 
@@ -307,15 +315,31 @@ async def upload_documents(files: List[UploadFile] = File(...), background: bool
     # New or replaced documents can change answers: drop cached ones.
     if num_chunks:
         await run_in_threadpool(semantic_cache.clear)
-    note = f" {len(skipped)} unchanged file(s) skipped." if skipped else ""
+    status, message = ingest_summary(num_docs, num_chunks, skipped, failed)
     return IngestResponse(
-        status="success",
-        message=f"Ingested {num_docs} page(s) into {num_chunks} chunks.{note}",
+        status=status,
+        message=message,
         skipped_files=skipped,
         total_documents=num_docs,
         total_chunks=num_chunks,
         rejected_files=rejected + failed,
     )
+
+
+def ingest_summary(pages: int, chunks: int, skipped: List[str], failed: List[str]):
+    """Status and message for a finished upload: success, partial (some files failed) or failed
+    (nothing could be indexed). Re-uploading only unchanged files counts as success."""
+    notes = []
+    if skipped:
+        notes.append(f"{len(skipped)} unchanged file(s) skipped.")
+    if failed:
+        notes.append(f"{len(failed)} file(s) couldn't be indexed.")
+    tail = (" " + " ".join(notes)) if notes else ""
+    if chunks:
+        return ("partial" if failed else "success"), f"Indexed {pages} page(s) as {chunks} chunks.{tail}"
+    if skipped and not failed:
+        return "success", f"Nothing new to index: {len(skipped)} file(s) unchanged since they were indexed."
+    return "failed", f"Nothing could be indexed.{tail}"
 
 
 @app.post("/api/v1/feedback", status_code=201, dependencies=[Depends(require_api_key)])

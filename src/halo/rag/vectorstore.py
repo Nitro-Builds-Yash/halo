@@ -87,7 +87,10 @@ class HybridRetriever:
 
     def _dense(self, query: str, k: int) -> List[Dict[str, Any]]:
         try:
-            pairs = self.vectorstore.similarity_search_with_relevance_scores(query, k=k)
+            # Raw distances (lower is closer). Only the order matters here, since results are
+            # fused by rank; Chroma's "relevance score" conversion goes negative for L2 distance
+            # and logs a warning on every query.
+            pairs = self.vectorstore.similarity_search_with_score(query, k=k)
         except Exception:
             logger.exception("Dense search failed")
             return []
@@ -95,8 +98,8 @@ class HybridRetriever:
             "id": doc.metadata.get("chunk_id") or getattr(doc, "id", None),
             "content": doc.page_content,
             "metadata": doc.metadata,
-            "dense_score": float(score),
-        } for doc, score in pairs]
+            "dense_distance": float(distance),
+        } for doc, distance in pairs]
 
     def retrieve(self, query: str, top_k: int = 4, use_rerank: bool = True) -> List[Dict[str, Any]]:
         dense = self._dense(query, top_k * 2)

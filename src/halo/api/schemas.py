@@ -44,7 +44,7 @@ class QueryResponse(BaseModel):
 
 
 class IngestResponse(BaseModel):
-    status: str
+    status: str = Field(description="success, partial (some files failed) or failed (nothing indexed)")
     message: str
     total_documents: int
     total_chunks: int

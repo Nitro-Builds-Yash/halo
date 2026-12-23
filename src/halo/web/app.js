@@ -155,9 +155,12 @@
         }
         (job.failed_files || []).forEach((m) => toast(m, "err"));
         if (job.status === "failed") throw new Error(job.error || "Indexing failed");
-        toast(`Indexed ${job.files.length - (job.failed_files || []).length} file(s): ${job.pages} page(s), ${job.chunks} chunks`, "ok");
+        const skipped = (job.skipped_files || []).length;
+        const indexed = job.files.length - (job.failed_files || []).length - skipped;
+        if (indexed > 0) toast(`Indexed ${indexed} file(s): ${job.pages} page(s), ${job.chunks} chunks`, "ok");
+        if (skipped) toast(`${skipped} file(s) unchanged since last time, skipped`, "ok");
       } else {
-        toast(data.message || "Uploaded", "ok");
+        toast(data.message || "Uploaded", data.status === "failed" ? "err" : "ok");
       }
     } catch (e) {
       toast(e.message, "err");
