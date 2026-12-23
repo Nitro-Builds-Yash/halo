@@ -63,7 +63,7 @@ LLM_MODEL=llama3.1
 EMBEDDING_MODEL=nomic-embed-text
 ```
 
-Small local models are worse at structured output, so expect more "couldn't verify" answers than with GPT-4o-mini. Re-index your documents after switching embedding models.
+Small local models are worse at structured output, so expect more "couldn't verify" answers than with OpenAI's models. Re-index your documents after switching embedding models.
 
 ### Deploy to Render
 
@@ -161,14 +161,15 @@ Everything is set in `.env`. [`.env.example`](./.env.example) lists every option
 | Setting | Default | |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | | Not needed if you use `LLM_BASE_URL` |
-| `LLM_MODEL`, `EMBEDDING_MODEL` | `gpt-4o-mini`, `text-embedding-3-small` | |
+| `LLM_MODEL`, `EMBEDDING_MODEL` | `gpt-6-luna`, `text-embedding-3-small` | |
+| `REASONING_EFFORT` | `none` | For OpenAI reasoning models; `low` to `high` think longer and cost more |
 | `LLM_BASE_URL` | | Any OpenAI-compatible server (Ollama, vLLM, LM Studio) |
 | `FAST_LLM_MODEL` | | A cheaper model for the small steps (grading, rewriting) |
 | `FALLBACK_LLM_MODEL` | | Used if the main model errors or is rate-limited |
 | `MAX_COST_PER_QUERY_USD` | | Stop a question once it has spent this much |
 | `TAVILY_API_KEY` | | Better web search (falls back to DuckDuckGo) |
 | `CONTEXTUAL_CHUNKS` | `header` | `llm` adds a one-line summary to each chunk (costs tokens), `off` disables |
-| `VISION_MODEL` | | Describe charts and figures, e.g. `gpt-4o-mini` or `llava` |
+| `VISION_MODEL` | | Describe charts and figures, e.g. `gpt-6-luna` or `llava` |
 | `OCR`, `EXTRACT_TABLES` | `auto`, `true` | Scanned pages and PDF tables |
 | `INJECTION_GUARD` | `sanitize` | `flag` only reports, `off` disables |
 | `LANGSMITH_TRACING` | `false` | Trace every step in LangSmith |
