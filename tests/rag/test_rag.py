@@ -162,17 +162,20 @@ def test_text_loading_handles_encodings(tmp_path):
     assert doc.metadata == {"source": "renamed.md", "page": 1}
 
 
-def test_pdf_loading_uses_one_based_pages():
-    import os
-
+def test_pdf_loading_uses_one_based_pages(tmp_path):
     import pytest
 
     pytest.importorskip("pypdf")
-    pdf = os.path.join(os.path.dirname(__file__), "..", "..", "docs", "interview", "HALO_CRAG_INTERVIEW_DOSSIER.pdf")
-    docs = ingest.load_file_with_metadata(pdf)
-    assert len(docs) > 1
-    assert docs[0].metadata == {"source": "HALO_CRAG_INTERVIEW_DOSSIER.pdf", "page": 1}
-    assert [d.metadata["page"] for d in docs] == sorted(d.metadata["page"] for d in docs)
+    canvas = pytest.importorskip("reportlab.pdfgen.canvas")
+    pdf = tmp_path / "manual.pdf"
+    c = canvas.Canvas(str(pdf))
+    for n in (1, 2, 3):
+        c.drawString(72, 720, f"Page {n} of the manual has enough text to need no OCR.")
+        c.showPage()
+    c.save()
+    docs = [d for d in ingest.load_file_with_metadata(str(pdf)) if d.metadata.get("content_type") is None]
+    assert [d.metadata for d in docs] == [{"source": "manual.pdf", "page": n} for n in (1, 2, 3)]
+    assert "Page 2" in docs[1].page_content
 
 
 def test_originals_are_stored_and_removed(tmp_path, monkeypatch):

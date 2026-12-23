@@ -39,7 +39,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .app { display: grid; grid-template-columns: 280px 1fr; height: 100vh; }
 
-/* ---------- sidebar ---------- */
+/* Sidebar */
 .sidebar { background: var(--bg-2); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 22px 16px 16px; gap: 20px; min-height: 0; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
 .logo { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--accent); flex: none; }
@@ -111,7 +111,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .icon-btn { border: 0; background: none; color: var(--muted); padding: 7px; border-radius: 7px; display: grid; place-items: center; }
 .icon-btn:hover { background: var(--panel); color: var(--ink); }
 
-/* ---------- main ---------- */
+/* Main */
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .topbar { display: flex; align-items: center; gap: 12px; padding: 14px 32px; border-bottom: 1px solid var(--line); }
 .menu-btn { display: none; }

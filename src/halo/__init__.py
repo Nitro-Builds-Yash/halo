@@ -1,3 +1,3 @@
 """Halo: corrective RAG with hybrid retrieval and answer verification."""
 
-__version__ = "2.9.3"
+__version__ = "2.9.4"

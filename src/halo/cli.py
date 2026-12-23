@@ -36,7 +36,7 @@ STEPS = {
 }
 
 
-# ---------------------------------------------------------------- chat / ask
+# Chat / ask
 
 def _print_step(node: str, update: dict):
     if node == "decompose_query":
@@ -198,7 +198,7 @@ def cmd_ask(args):
     _ask(" ".join(args.question))
 
 
-# ---------------------------------------------------------------- documents
+# Documents
 
 def cmd_ingest(args):
     from halo.core.semantic_cache import SemanticCache
@@ -274,7 +274,7 @@ def cmd_feedback(args):
         console.print(f"  👎 {escape(r['question'] or '')}" + (f" [dim]({escape(r['comment'])})[/dim]" if r.get("comment") else ""))
 
 
-# ---------------------------------------------------------------- servers
+# Servers
 
 def cmd_mcp(_args):
     from halo.api.mcp import main as mcp_main
@@ -298,7 +298,7 @@ def cmd_ui(args):
     sys.exit(subprocess.call(cmd))
 
 
-# ---------------------------------------------------------------- entry point
+# Entry point
 
 def _backend() -> str:
     from halo.rag.bm25 import backend_name
