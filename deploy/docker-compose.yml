@@ -4,6 +4,9 @@
 # so documents uploaded through either are visible to both.
 services:
   chroma:
+    # Deliberately no `ports:` - keep Chroma reachable only from the api/ui containers.
+    # Chroma's server has unpatched code-injection advisories (PYSEC-2026-311, -3813/14/15);
+    # publishing its port would expose them.
     image: chromadb/chroma:latest
     volumes:
       - chroma-data:/data
