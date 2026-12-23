@@ -2,6 +2,16 @@
 
 All notable changes to halo are documented here. Each version's section becomes its GitHub release notes.
 
+## [2.9.0] - 2026-12-23
+
+OpenAI is shutting down `gpt-4o-mini` on 14 January 2027, so halo moves to its recommended replacement.
+
+#### Changed
+- **Default model is now `gpt-6-luna`** (was `gpt-4o-mini`). It's also cheaper: $0.10 / $0.50 per 1M input/output tokens, against $0.15 / $0.60. If you set `LLM_MODEL=gpt-4o-mini` in your `.env`, change it before the shutdown date.
+- **Reasoning models work out of the box.** For OpenAI's o-series, GPT-5 and GPT-6 models, halo no longer sends `temperature` (which they reject) and sends `reasoning_effort` instead, set by the new `REASONING_EFFORT` setting (default `none`: fastest, cheapest, and needed for structured outputs on Chat Completions).
+- **Cost tracking knows the current models**: GPT-6 Luna, Terra, Sol and Astra, and GPT-5 mini and nano, at OpenAI's published prices.
+- RAGAS eval dependency updated to allow 0.4.
+
 ## [2.8.3] - 2026-12-11
 
 #### Changed

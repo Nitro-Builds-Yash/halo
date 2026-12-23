@@ -10,6 +10,7 @@
 
 Works with OpenAI or any OpenAI-compatible server (Ollama, vLLM, LM Studio) via the *_BASE_URL settings.
 """
+import re
 from functools import lru_cache
 from typing import Literal, Optional
 
@@ -27,6 +28,14 @@ def model_for(task: Task) -> str:
     return (settings.FAST_LLM_MODEL if task == "fast" and settings.FAST_LLM_MODEL else settings.LLM_MODEL)
 
 
+_REASONING = re.compile(r"^(o[1-9]|gpt-5|gpt-6)", re.IGNORECASE)
+
+
+def is_reasoning_model(model: str) -> bool:
+    """OpenAI reasoning models reject a custom temperature and take reasoning_effort instead."""
+    return bool(_REASONING.match((model or "").split("/")[-1]))
+
+
 @lru_cache(maxsize=16)
 def _chat_model(model: str, temperature: float, base_url: str, role: str):
     from langchain_openai import ChatOpenAI
@@ -35,12 +44,16 @@ def _chat_model(model: str, temperature: float, base_url: str, role: str):
 
     kwargs = {
         "model": model,
-        "temperature": temperature,
         "timeout": settings.LLM_TIMEOUT_SECONDS,
         "max_retries": settings.LLM_MAX_RETRIES,
         "api_key": _api_key(),
         "callbacks": [UsageCallback(model, role)],
     }
+    if is_reasoning_model(model):
+        if settings.REASONING_EFFORT:
+            kwargs["reasoning_effort"] = settings.REASONING_EFFORT
+    else:
+        kwargs["temperature"] = temperature
     if base_url:
         kwargs["base_url"] = base_url
     return ChatOpenAI(**kwargs)

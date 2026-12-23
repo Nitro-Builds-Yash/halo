@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     TAVILY_API_KEY: str = ""
 
     # LLM / Embedding Settings
-    LLM_MODEL: str = "gpt-4o-mini"
+    LLM_MODEL: str = "gpt-6-luna"
     LLM_TEMPERATURE: float = 0.0
     EMBEDDING_MODEL: str = "text-embedding-3-small"
     # Point at any OpenAI-compatible server (e.g. Ollama: http://localhost:11434/v1) to run without OpenAI.
@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     LLM_MAX_RETRIES: int = 2
 
     # Routing and fallback
+    # OpenAI reasoning models (o-series, gpt-5*, gpt-6*) take reasoning_effort instead of temperature.
+    # "none" is fastest and cheapest, and is required for function calling on Chat Completions,
+    # which structured outputs rely on. Set "" to send neither and use the provider's default.
+    REASONING_EFFORT: str = "none"
     FAST_LLM_MODEL: str = ""       # cheaper model for grading, planning, rewriting (default: LLM_MODEL)
     FALLBACK_LLM_MODEL: str = ""   # retried when the primary model errors or times out
     FALLBACK_BASE_URL: str = ""    # e.g. a local Ollama server as the fallback (default: LLM_BASE_URL)
@@ -53,7 +57,7 @@ class Settings(BaseSettings):
     OCR_MIN_CHARS: int = 25          # PDF pages with less extractable text than this are OCR'd
     OCR_TIMEOUT_SECONDS: int = 120
     TESSERACT_CMD: str = ""          # path to the tesseract binary if it isn't on PATH
-    VISION_MODEL: str = ""           # e.g. gpt-4o-mini or llava (via LLM_BASE_URL): describes figures and charts
+    VISION_MODEL: str = ""           # e.g. gpt-6-luna or llava (via LLM_BASE_URL): describes figures and charts
     VISION_MAX_PAGES: int = 20       # max PDF pages per file sent to the vision model
 
     # Contextual chunks: "header" prefixes each chunk with its document/page/section (free),

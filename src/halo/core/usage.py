@@ -25,6 +25,14 @@ logger = get_logger(__name__)
 
 # USD per 1M tokens (input, output). Approximate list prices; check your provider's pricing.
 DEFAULT_PRICES: Dict[str, tuple] = {
+    # Standard tier, short context, from https://developers.openai.com/docs/pricing (Dec 2026)
+    "gpt-6-luna": (0.10, 0.50),
+    "gpt-6.1-terra": (1.00, 5.00),
+    "gpt-6.2-sol": (2.00, 10.00),
+    "gpt-6.3-astra": (8.00, 40.00),
+    "gpt-5-nano": (0.05, 0.40),
+    "gpt-5-mini": (0.25, 2.00),
+    # Deprecated by OpenAI, shut down on 14 Jan 2027; kept so older logs still price correctly
     "gpt-4o-mini": (0.15, 0.60),
     "gpt-4o": (2.50, 10.00),
     "gpt-4.1-nano": (0.10, 0.40),
