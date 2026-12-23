@@ -2,6 +2,12 @@
 
 All notable changes to halo are documented here. Each version's section becomes its GitHub release notes.
 
+## [2.9.3] - 2026-12-23
+
+#### Changed
+- CI also runs the full test suite on Python 3.13, the version the Docker image uses.
+- Package metadata lists supported Python versions (3.11 to 3.13), author, keywords and classifiers.
+
 ## [2.9.2] - 2026-12-23
 
 Fixes from a full end-to-end check (API, streaming, web app, Streamlit app, CLI, MCP server and the Rust extension, all run for real).
