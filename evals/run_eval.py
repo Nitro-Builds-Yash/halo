@@ -9,7 +9,7 @@ Usage
 2. Write a dataset (JSONL): one object per line with
        {"question": "...", "reference": "hand-written correct answer"}
    Include some questions the corpus can NOT answer (reference: "Not in the documents.").
-   See evals/dataset.example.jsonl.
+   See evals/data/dataset.example.jsonl.
 3. Run:                     python -m evals.run_eval --dataset evals/dataset.jsonl
    Results are written to evals/results/<timestamp>.json (per-question + averages).
 
